@@ -314,6 +314,7 @@ nav.tabs button[aria-current="page"] .ic{background:var(--hero);color:var(--acce
 .sheet-actions{display:grid;grid-template-columns:1fr 2fr;gap:10px;position:sticky;bottom:calc(-20px - env(safe-area-inset-bottom));
   margin-bottom:calc(-20px - env(safe-area-inset-bottom));padding:10px 0 calc(20px + env(safe-area-inset-bottom));background:var(--bg)}
 .sheet-actions .btn{min-height:54px;font-size:17px}
+.sheet-actions.one{grid-template-columns:1fr}
 .err{color:var(--neg);font-size:14px;font-weight:500;margin:0}
 .err:empty{display:none}
 textarea.out{width:100%;min-height:170px;font-size:13px;padding:10px;border-radius:12px;border:1.5px solid var(--line);background:var(--surface);color:var(--ink)}
@@ -331,7 +332,14 @@ body.has-toast main{padding-bottom:110px}
 .toast button{border:0;background:var(--accent);color:#0D0D0D;font-weight:600;border-radius:10px;padding:8px 12px;font-size:14px}
 
 @media (prefers-reduced-motion: reduce){*{animation:none!important;transition:none!important}}
+@media (max-height:760px){
+  .ring{width:min(190px,52vw)} .ring .c b{font-size:54px} .ring .c span,.ring .c em{font-size:14px}
+  .hero{gap:10px;padding:14px 16px} .view{gap:12px}
+}
+@media (max-height:640px){ .ring{width:min(160px,48vw)} .ring .c b{font-size:46px} }
 @media (max-width:370px){.ring .c b{font-size:58px}.date{font-size:34px}.total b{font-size:48px}:root{--gut:14px}}
+@media (max-width:370px) and (max-height:760px){.ring .c b{font-size:50px}}
+@media (max-width:370px) and (max-height:640px){.ring .c b{font-size:44px}}
 </style>
 </head>
 <body>
@@ -968,7 +976,7 @@ function openExtras(){
     if(!xAll && cand.length>3) h+='<button class="btn-s" id="x-all" style="justify-content:center">Ver todos ('+cand.length+')</button>';
     h+='</div>';
   }
-  h+='<button class="link" id="x-close" style="align-self:center">Cerrar</button>';
+  h+='<div class="sheet-actions one"><button class="btn alt" id="x-close">Cerrar</button></div>';
   var keep=$("sheet").scrollTop; showSheet(h); $("sheet").scrollTop=keep; sheetRefresh=openExtras;
   if($("x-all")) $("x-all").onclick=function(){ xAll=true; openExtras(); };
   $("sheet").querySelectorAll("[data-s]").forEach(function(b){ b.onclick=function(){ var k=b.dataset.k; if(S.extras[k].status===b.dataset.s) return; var snap=JSON.stringify(S); S.extras[k].status=b.dataset.s; save(); render(); openExtras(); toast("Guardado",snap); }; });
@@ -1006,7 +1014,7 @@ function exportSheet(title,name,text,type){
   h+='<textarea class="out" readonly id="ex-text">'+esc(text.replace(/^﻿/,""))+'</textarea><div class="stack">';
   if(canShare) h+='<button class="btn main" id="ex-share">Enviar…</button>';
   if(!inFrame) h+='<button class="btn '+(canShare?"alt":"main")+'" id="ex-dl">Descargar '+esc(name)+'</button>';
-  h+='<button class="btn alt" id="ex-copy">Copiar</button><button class="link" id="ex-close" style="align-self:center">Cerrar</button></div>';
+  h+='<button class="btn alt" id="ex-copy">Copiar</button></div><div class="sheet-actions one"><button class="btn alt" id="ex-close">Cerrar</button></div>';
   showSheet(h);
   if($("ex-share")) $("ex-share").onclick=function(){ navigator.share({files:[new File([text],name,{type:type})],title:name}).catch(function(){}); };
   if($("ex-dl")) $("ex-dl").onclick=function(){ download(new Blob([text],{type:type}),name); };
@@ -1239,7 +1247,7 @@ function openMonthExport(m){
   if(canShare) h+='<button class="btn main" id="em-share">Enviar PDF</button>';
   if(!inFrame) h+='<button class="btn '+(canShare?"alt":"main")+'" id="em-dl">Descargar PDF</button>';
   h+='<button class="btn-s" id="em-csv" style="justify-content:center">En CSV, para Excel</button>';
-  h+='<button class="link" id="em-close" style="align-self:center">Cerrar</button></div>';
+  h+='</div><div class="sheet-actions one"><button class="btn alt" id="em-close">Cerrar</button></div>';
   showSheet(h);
   function pdfFile(){ return new Blob([monthPdf(expMonth)],{type:"application/pdf"}); }
   $("em-prev").onclick=function(){ var d=new Date(expMonth); openMonthExport(new Date(d.getFullYear(),d.getMonth()-1,1).getTime()); };
