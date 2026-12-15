@@ -19,9 +19,10 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Urbanist:wght@300;400;500;600;700&display=swap" rel="stylesheet">
 <style>
-/* Plan: one-screen app with a glass tab bar. Hero = black card with a mechanical
-   roller counter (the "metro"). Black + intense yellow on warm greys, glass cards
-   over a blurred yellow orb. Numbers stay sober; the voice gets the attitude. */
+/* Design (decided with Silvia): Urbanist only; black #0D0D0D and intense yellow #FFD200
+   on warm greys. Plain white cards, no glass or glow. Hoy = black card with the progress
+   ring. Yellow only for what matters. Numbers stay sober; the voice gets the attitude.
+   (.glass is just the name of the plain card class.) */
 :root{
   --bg:#ECEAE4;
   --glass:rgba(255,255,255,.74);
@@ -34,6 +35,8 @@
   --hero:#0D0D0D;
   --hero-ink:#F3F1EB;
   --hero-muted:#8F8D86;
+  --focus:#0D0D0D;       /* keyboard focus ring: ink on light, yellow on dark */
+  --sheet-edge:transparent;
   --hero-edge:#0D0D0D;   /* border of black surfaces: invisible on light, a hairline on dark */
   --hero-track:#2A2A28;  /* empty part of rings and bars on black */
   --hero-warn:#F07A6C;   /* warning on black (close to the 80 h limit) */
@@ -44,7 +47,6 @@
   --pos:#1E8A57;
   --neg:#B4372B;
   --neg-ink:#FFFFFF;
-  --orb:.42;
   --font-display:"Urbanist", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
   --font-body:var(--font-display);
   --r:20px;
@@ -54,14 +56,14 @@
 @media (prefers-color-scheme: dark){
   :root:not([data-theme="light"]){
     --bg:#0E0E0D; --glass:rgba(30,30,28,.74); --surface:#1B1B19; --ink:#F1EFE9; --muted:#9B9992; --line:#2F2F2C;
-    --hero:#000000; --hero-ink:#F3F1EB; --hero-muted:#85837C; --hero-edge:#34342F; --soft:#3B3934; --pause-dot:#FFD200; --pos:#4CC98A; --neg:#F07A6C; --neg-ink:#0D0D0D; --orb:.16;
+    --hero:#000000; --hero-ink:#F3F1EB; --hero-muted:#85837C; --hero-edge:#34342F; --soft:#3B3934; --pause-dot:#FFD200; --pos:#4CC98A; --neg:#F07A6C; --neg-ink:#0D0D0D; --focus:#FFD200; --sheet-edge:#34342F;
     --logo-face:#0D0D0D; --logo-hand:#FFD200;
     color-scheme:dark;
   }
 }
 :root[data-theme="dark"]{
   --bg:#0E0E0D; --glass:rgba(30,30,28,.74); --surface:#1B1B19; --ink:#F1EFE9; --muted:#9B9992; --line:#2F2F2C;
-  --hero:#000000; --hero-ink:#F3F1EB; --hero-muted:#85837C; --hero-edge:#34342F; --soft:#3B3934; --pause-dot:#FFD200; --pos:#4CC98A; --neg:#F07A6C; --neg-ink:#0D0D0D; --orb:.16;
+  --hero:#000000; --hero-ink:#F3F1EB; --hero-muted:#85837C; --hero-edge:#34342F; --soft:#3B3934; --pause-dot:#FFD200; --pos:#4CC98A; --neg:#F07A6C; --neg-ink:#0D0D0D; --focus:#FFD200; --sheet-edge:#34342F;
   --logo-face:#0D0D0D; --logo-hand:#FFD200;
   color-scheme:dark;
 }
@@ -71,12 +73,13 @@ body{background:var(--bg);color:var(--ink);font-family:var(--font-body);font-siz
   -webkit-font-smoothing:antialiased;-webkit-tap-highlight-color:transparent;display:flex;flex-direction:column;position:relative;overflow:hidden}
 button,input,textarea,select{font:inherit;color:inherit}
 button{cursor:pointer}
-:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
 .num{font-variant-numeric:tabular-nums}
 
 main{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;position:relative;z-index:1;
   padding:calc(env(safe-area-inset-top) + 14px) max(var(--gut), env(safe-area-inset-right)) 28px max(var(--gut), env(safe-area-inset-left))}
 .view{display:flex;flex-direction:column;gap:16px;max-width:520px;margin:0 auto}
+.view > div:empty, .view > p:empty{display:none}
 [hidden]{display:none!important}
 .view[hidden]{display:none}
 
@@ -290,7 +293,7 @@ nav.tabs button[aria-current="page"] .ic{background:var(--hero);color:var(--acce
 .scrim{position:fixed;inset:0;background:rgba(10,10,8,.48);display:flex;align-items:flex-end;justify-content:center;z-index:20;animation:fade .18s ease}
 .scrim[hidden]{display:none}
 .sheet:focus{outline:none}
-.sheet{background:var(--bg);width:100%;max-width:560px;max-height:92%;overflow-y:auto;border-radius:26px 26px 0 0;
+.sheet{box-shadow:inset 0 1px 0 var(--sheet-edge);background:var(--bg);width:100%;max-width:560px;max-height:92%;overflow-y:auto;border-radius:26px 26px 0 0;
   padding:22px max(var(--gut), env(safe-area-inset-right)) calc(20px + env(safe-area-inset-bottom)) max(var(--gut), env(safe-area-inset-left));
   display:flex;flex-direction:column;gap:16px;animation:up .22s ease}
 @keyframes fade{from{opacity:0}}
@@ -403,7 +406,7 @@ body.has-toast main{padding-bottom:110px}
     </div>
     <div class="glass card stack">
       <div class="cal" id="cal"></div>
-      <div class="legend"><span><i class="sw y" style="border-radius:50%;width:10px;height:10px;box-shadow:0 0 0 1.5px var(--ink)"></i>Extra</span><span><i class="sw" style="background:var(--soft)"></i>Festivo o libre</span><span><i class="sw" style="background:none;border:1.5px dashed var(--neg)"></i>Sin apuntar</span></div>
+      <div class="legend"><span><i class="sw y" style="border-radius:50%;width:10px;height:10px;box-shadow:0 0 0 1.5px var(--ink)"></i>Extra</span><span><i class="sw" style="background:var(--soft)"></i>Festivo, vacaciones, baja o libre</span><span><i class="sw" style="background:none;border:1.5px dashed var(--neg)"></i>Sin apuntar</span></div>
     </div>
     <button class="btn-s" id="cal-export">Exportar este mes <span class="sub">PDF</span></button>
   </section>
