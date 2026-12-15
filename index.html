@@ -904,14 +904,14 @@ function openEditor(k){
   var x=S.extras[k], tp=trip(k);
   var ed={k:k, future:fromKey(k)>startOfDay(Date.now()), type:dayType(k),
     rows:daySessions(k).map(function(s){ return {id:s.id,start:clock(s.start),end:s.end==null?null:clock(s.end),live:s.end==null}; }),
-    note:S.notes[k]||"", km:tp&&tp.km?tp.km:"", dieta:!tp||tp.dieta==null?"auto":(tp.dieta?"si":"no"),
+    until:k, note:S.notes[k]||"", km:tp&&tp.km?tp.km:"", dieta:!tp||tp.dieta==null?"auto":(tp.dieta?"si":"no"),
     xOn:!!x, xVal:x?hm(x.min*60000):"", xSt:x?x.status:"pendiente"};
   // A missing day opens empty: nothing is recorded unless the user enters it or asks to fill it.
   if(!ed.rows.length && isMissing(k)) ed.prefilled=true;
   ed.orig=edSig(ed);
   drawEditor(ed);
 }
-function edSig(ed){ return JSON.stringify([ed.type, ed.rows.map(function(r){ return [r.start,r.end,!!r.live]; }), ed.note, String(ed.km), ed.dieta, ed.xOn, ed.xOn?ed.xVal:"", ed.xSt]); }
+function edSig(ed){ return JSON.stringify([ed.type, ed.type==="vacaciones"||ed.type==="baja"?ed.until:"", ed.rows.map(function(r){ return [r.start,r.end,!!r.live]; }), ed.note, String(ed.km), ed.dieta, ed.xOn, ed.xOn?ed.xVal:"", ed.xSt]); }
 function hhmm(m){ m=Math.min(m,23*60+59); return pad(Math.floor(m/60))+":"+pad(m%60); }
 function jornadaRows(tgt){
   var m=Math.round(tgt/60000);
@@ -937,7 +937,9 @@ function drawEditor(ed){
   var h='<div><h1 style="font-size:24px">'+esc(longDate(fromKey(ed.k)))+'</h1><p class="sub">'+(ed.future?"Marca festivos o vacaciones que vienen.":ed.prefilled?"Día sin apuntar. Ajusta las horas o márcalo como libre.":"Corrige lo que no cuadre.")+'</p></div>';
   h+='<div class="stack" style="gap:8px"><h2>Tipo de día</h2><div class="segc" id="ed-type">';
   Object.keys(TYPES).forEach(function(t){ h+='<button data-t="'+t+'" aria-pressed="'+(ed.type===t)+'">'+TYPES[t]+'</button>'; });
-  h+='</div></div>';
+  h+='</div>';
+  if(ed.type==="vacaciones"||ed.type==="baja") h+='<label class="field" for="ed-until">Hasta el (incluido)<input type="date" id="ed-until" min="'+ed.k+'" value="'+ed.until+'"></label>';
+  h+='</div>';
   if(!ed.future){
     h+='<div class="stack" style="gap:8px"><h2>Tramos</h2><div class="stack" id="ed-rows">';
     ed.rows.forEach(function(r,i){
@@ -972,6 +974,7 @@ function drawEditor(ed){
     ed.note=$("ed-note").value;
     if($("ed-km")){ ed.km=$("ed-km").value; ed.dieta=$("ed-dieta").value; }
     if($("ed-xval")) ed.xVal=$("ed-xval").value;
+    if($("ed-until")) ed.until=$("ed-until").value||ed.k;
   }
   $("sheet").querySelectorAll("#ed-type button").forEach(function(b){ b.onclick=function(){ sync(); ed.type=b.dataset.t; if(ed.type!=="normal" && ed.prefilled){ ed.rows=[]; ed.prefilled=false; } drawEditor(ed); }; });
   $("sheet").querySelectorAll("#ed-xst button").forEach(function(b){ b.onclick=function(){ sync(); ed.xSt=b.dataset.s; drawEditor(ed); }; });
@@ -994,7 +997,12 @@ function drawEditor(ed){
     sync();
     $("sheet").querySelectorAll("[aria-invalid]").forEach(function(el){ el.removeAttribute("aria-invalid"); });
     $("ed-err").textContent=""; if($("ed-err-rows")) $("ed-err-rows").textContent="";
-    var base=fromKey(ed.k), out=[], err="", errIds=[];
+    var base=fromKey(ed.k), out=[], err="", errIds=[], range=[];
+    if(ed.type==="vacaciones"||ed.type==="baja"){
+      if(ed.until<ed.k) return fail("La fecha final no puede ser anterior a este día.",["ed-until"]);
+      for(var dd=addDays(base,1); dayKey(dd)<=ed.until; dd=addDays(dd,1)) range.push(dayKey(dd));
+      if(range.length>365) return fail("Como mucho, un año de una vez.",["ed-until"]);
+    }
     if(!ed.future){
       ed.rows.forEach(function(r,i){
         if(err) return;
@@ -1026,8 +1034,10 @@ function drawEditor(ed){
       if(S.dieta.on) setTrip(ed.k, ed.km, ed.dieta==="auto"?null:ed.dieta==="si");
     }
     if(ed.type==="normal") delete S.days[ed.k]; else S.days[ed.k]={type:ed.type};
+    range.forEach(function(k2){ S.days[k2]={type:ed.type}; });
     if(ed.note.trim()) S.notes[ed.k]=ed.note.trim(); else delete S.notes[ed.k];
-    closeSheet(); commit(); toast("Guardado",snap);
+    closeSheet(); commit();
+    toast(range.length ? TYPES[ed.type]+": del "+shortDate(base)+" al "+shortDate(fromKey(ed.until))+"." : "Guardado",snap);
   };
 }
 
@@ -1426,7 +1436,14 @@ render();
     target.style.visibility=""; main.style.opacity=""; nav.style.opacity="";
     sp.remove();
   }
-  sp.addEventListener("pointerdown",finish);   // a tap skips it
+  // a tap skips it; a hurried tap where the clock buttons are also presses that button
+  sp.addEventListener("pointerdown",function(e){
+    finish();
+    document.addEventListener("pointerup",function(u){
+      var el=document.elementFromPoint(u.clientX,u.clientY), b=el && el.closest("#actions button");
+      if(b) b.click();
+    },{once:true});
+  });
   var appear=play(box,[{opacity:0,filter:"blur(18px)",transform:"scale(.94)"},{opacity:1,filter:"blur(0)",transform:"scale(1)"}],{duration:750,easing:"cubic-bezier(.2,.7,.2,1)"});
   play(copy,[{opacity:0},{opacity:1}],{duration:500,delay:300});
   appear.finished.then(function(){ return new Promise(function(r){ setTimeout(r,280); }); }).then(function(){
