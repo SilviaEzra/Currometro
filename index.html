@@ -442,7 +442,7 @@ body.has-toast main{padding-bottom:110px}
       <p class="note" id="targets-total"></p>
     </div>
     <div class="glass card stack">
-      <h2>Módulos</h2>
+      <h2>Extras</h2>
       <label class="switch" for="mod-dieta">Dietas y kilómetros<input type="checkbox" id="mod-dieta"></label>
       <div class="stack" id="dieta-cfg">
         <div class="seg2">
@@ -456,10 +456,10 @@ body.has-toast main{padding-bottom:110px}
       <h2>Exportar y copias</h2>
       <label class="field" for="p-name">Tu nombre (sale en el PDF)<input id="p-name" type="text" autocomplete="name" maxlength="80" placeholder="Opcional"></label>
       <button class="btn-s" id="exp-month">Exportar un mes <span class="sub">PDF</span></button>
-      <button class="btn-s" id="exp-all">Exportar todo <span class="sub">CSV</span></button>
+      <button class="btn-s" id="exp-all">Exportar todo <span class="sub">Excel</span></button>
       <p class="note" id="bk-status" style="padding:0 2px"></p>
-      <button class="btn-s" id="backup">Hacer copia de seguridad <span class="sub">JSON</span></button>
-      <button class="btn-s" id="restore">Restaurar una copia <span class="sub">JSON</span></button>
+      <button class="btn-s" id="backup">Hacer copia de seguridad</button>
+      <button class="btn-s" id="restore">Restaurar una copia</button>
       <input type="file" id="restore-file" accept="application/json,.json" hidden>
     </div>
     <p class="note" id="install-note" style="padding:0 4px">Tus datos se quedan solo en este móvil. Para instalar la app: en iPhone, Safari › Compartir › «Añadir a pantalla de inicio»; en Android, Chrome › menú › «Instalar aplicación».</p>
@@ -774,7 +774,7 @@ function renderRes(){
   var max=Math.max.apply(null, vals.concat(goals).concat([3600000]))*1.1;
   $("wk-total").textContent=hm(tot);
   var bal=balance(ws,we);
-  $("wk-of").innerHTML='h de '+dur(goal)+' &nbsp;<span class="chip '+(bal>=60000?"ink":bal<=-60000?"neg":"")+'">'+signed(bal)+'</span>';
+  $("wk-of").innerHTML='h de '+dur(goal)+' &nbsp;<span class="chip '+(bal>=60000?"ink":bal<=-60000?"neg":"")+'">'+signed(bal)+' hasta ayer</span>';
   var h="";
   for(var j=0;j<7;j++){
     var dd=addDays(ws,j), k=dayKey(dd), isT=k===tk, v2=vals[j], g=goals[j], ty=dayType(k), live=isT && status()==="work";
@@ -951,6 +951,7 @@ function drawEditor(ed){
     h+='<p class="err" id="ed-err-rows" role="alert"></p>';
     h+='<p class="note num">Total: <b>'+hm(worked)+'</b>'+(tgt?' de '+hm(tgt)+' previstas':'')+(ex>=60000?' · <b>'+signed(ex)+'</b> por encima':'')+'</p></div>';
     h+='<div class="box'+(ed.xOn?" on":"")+'"><label class="switch" for="ed-xon">Contar horas extra este día<input type="checkbox" id="ed-xon"'+(ed.xOn?" checked":"")+'></label>';
+    if(!ed.xOn && ex>=60000) h+='<p class="note" style="margin:0">Pasarte de tu jornada es <b>exceso</b>. Solo es <b>hora extra</b> si tú la marcas, porque te la pidieron y te la tienen que pagar o compensar.</p>';
     if(ed.xOn){
       h+='<label class="field" for="ed-xval">Horas extra (1:30 o 1,5)<input id="ed-xval" type="text" inputmode="decimal" placeholder="'+hm(ex)+'" value="'+esc(ed.xVal||(ex?hm(ex):""))+'"></label>';
       h+='<div class="segc sm" id="ed-xst">'; Object.keys(XST).forEach(function(s){ h+='<button data-s="'+s+'" aria-pressed="'+(ed.xSt===s)+'">'+XST[s]+'</button>'; }); h+='</div>';
@@ -1034,7 +1035,7 @@ function drawEditor(ed){
 var xAll=false, xOpen=null;
 function openExtrasFresh(){ xAll=false; xOpen=null; openExtras(); }
 function openExtras(){
-  var keys=Object.keys(S.extras).sort().reverse(), h='<div><h1 style="font-size:24px">Horas extra</h1><p class="sub">Apunta cuáles te han pagado o compensado. Las pendientes son las que te deben.</p></div>';
+  var keys=Object.keys(S.extras).sort().reverse(), h='<div><h1 style="font-size:24px">Horas extra</h1><p class="sub">Apunta cuáles te han pagado o compensado. Las pendientes son las que te deben.</p><p class="note">Pasarte de tu jornada es <b>exceso</b>. Solo es <b>hora extra</b> si tú la marcas, porque te la pidieron y te la tienen que pagar o compensar.</p></div>';
   var ow=owed();
   h+='<div class="tiles"><div class="tile dark"><span>Te deben</span><b><em>'+hm(ow)+'</em></b></div><div class="tile"><span>Este año</span><b>'+hm(yearExtras(new Date().getFullYear()))+'</b><span>de 80 h</span></div></div>';
   if(keys.length){
@@ -1147,7 +1148,7 @@ $("restore-file").onchange=function(e){
   var f=e.target.files[0]; if(!f) return; var rd=new FileReader();
   rd.onload=function(){
     var o; e.target.value="";
-    try{ o=JSON.parse(rd.result); if(!o||!Array.isArray(o.sessions)) throw 0; }catch(x){ toast("Ese archivo no es una copia de Currómetro."); return; }
+    try{ o=JSON.parse(rd.result); if(!o||!Array.isArray(o.sessions)) throw 0; }catch(x){ toast("Ese archivo no es una copia de Currómetro. Busca uno que empiece por «currometro-copia»."); return; }
     // Restoring replaces everything: say what the file holds and ask first.
     var dd={}; o.sessions.forEach(function(s){ if(s && s.start) dd[dayKey(s.start)]=1; }); var n=Object.keys(dd).length;
     showSheet('<div><h1 style="font-size:24px">¿Restaurar esta copia?</h1><p class="sub">Tiene '+n+(n===1?' día':' días')+' con horas. Sustituye todo lo que hay ahora en este móvil.</p></div>'+
@@ -1159,7 +1160,7 @@ $("restore-file").onchange=function(e){
 };
 $("wipe").onclick=function(){
   showSheet('<h1 style="font-size:24px">¿Borrar todo?</h1><p class="sub">Se eliminan todas tus horas de este móvil. Si quieres conservarlas, haz antes una copia de seguridad.</p>'+
-    '<button class="btn-s" id="w-copy">Hacer copia primero <span class="sub">JSON</span></button>'+
+    '<button class="btn-s" id="w-copy">Hacer copia primero</button>'+
     '<div class="sheet-actions"><button class="btn alt" id="w-no">Cancelar</button><button class="btn main" id="w-yes" style="background:var(--neg);color:var(--neg-ink);box-shadow:none">Borrar todo</button></div>');
   $("w-copy").onclick=function(){ openBackup(); };
   $("w-no").onclick=closeSheet;
@@ -1364,7 +1365,7 @@ function openMonthExport(m){
   h+='<div class="stack">';
   if(canShare) h+='<button class="btn main" id="em-share">Enviar PDF</button>';
   if(!inFrame) h+='<button class="btn '+(canShare?"alt":"main")+'" id="em-dl">Descargar PDF</button>';
-  h+='<button class="btn-s" id="em-csv" style="justify-content:center">En CSV, para Excel</button>';
+  h+='<button class="btn-s" id="em-csv" style="justify-content:center">Para Excel</button>';
   h+='</div><div class="sheet-actions one"><button class="btn alt" id="em-close">Cerrar</button></div>';
   showSheet(h);
   function pdfFile(){ return new Blob([monthPdf(expMonth)],{type:"application/pdf"}); }
