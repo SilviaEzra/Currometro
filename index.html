@@ -7,6 +7,15 @@
 <meta name="description" content="Tus horas. Tu tiempo. Tus reglas. Que no te cuelen ni una.">
 <meta name="theme-color" content="#ECEAE4" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#0E0E0D" media="(prefers-color-scheme: dark)">
+<script>
+/* Look chosen in Ajustes: "auto" follows the phone, or "light" / "dark". Stored apart from the hours. */
+function applyTheme(t){
+  var r=document.documentElement; if(t==="light"||t==="dark") r.setAttribute("data-theme",t); else r.removeAttribute("data-theme");
+  var m=document.querySelectorAll('meta[name="theme-color"]');
+  for(var i=0;i<m.length;i++){ var dark=t==="dark"||(t!=="light"&&/dark/.test(m[i].media)); m[i].content=t==="light"||t==="dark"?(t==="dark"?"#0E0E0D":"#ECEAE4"):(dark?"#0E0E0D":"#ECEAE4"); }
+}
+try{ applyTheme(localStorage.getItem("currometro.theme")||"auto"); }catch(e){}
+</script>
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -313,6 +322,7 @@ nav.tabs button[aria-current="page"] .ic{background:var(--hero);color:var(--acce
 .segc.sm button{padding:6px 12px;font-size:14px;flex:1 1 auto}
 /* day type: one row of five that shares the width; wraps only on very narrow phones */
 #ed-type button{flex:1 1 auto;padding:8px 6px}
+#theme-seg button{flex:1 1 0}
 .xrow .top .del{width:44px;height:44px;margin:-6px -6px -6px 0}
 .box{border:1.5px solid var(--line);border-radius:16px;padding:14px;display:flex;flex-direction:column;gap:12px;background:var(--surface)}
 .box.on{border-color:var(--ink)}
@@ -443,6 +453,13 @@ body.has-toast main{padding-bottom:110px}
       <h2>Mi jornada (horas por día)</h2>
       <div class="days" id="targets"></div>
       <p class="note" id="targets-total"></p>
+    </div>
+    <div class="glass card stack">
+      <h2>Aspecto</h2>
+      <div class="segc" id="theme-seg" role="group" aria-label="Aspecto">
+        <button data-th="auto">Automático</button><button data-th="light">Claro</button><button data-th="dark">Oscuro</button>
+      </div>
+      <p class="note">Automático usa el mismo modo que tu móvil.</p>
     </div>
     <div class="glass card stack">
       <h2>Extras</h2>
@@ -837,6 +854,11 @@ function setTarget(i,min){
   $("tg-cancel").onclick=function(){ closeSheet(); renderAj(); };
 }
 function renderAj(){
+  var th="auto"; try{ th=localStorage.getItem("currometro.theme")||"auto"; }catch(e){}
+  $("theme-seg").querySelectorAll("button").forEach(function(b){
+    b.setAttribute("aria-pressed", b.dataset.th===th);
+    b.onclick=function(){ try{ localStorage.setItem("currometro.theme",b.dataset.th); }catch(e){} applyTheme(b.dataset.th); renderAj(); };
+  });
   $("bk-status").innerHTML = S.lastBackup ? "Última copia: <b>"+agoDays(S.lastBackup)+"</b>." : "<b>Aún no has hecho ninguna copia.</b> Si pierdes el móvil, pierdes tus horas.";
   $("bk-status").classList.toggle("warn", !S.demo && (!S.lastBackup || Date.now()-S.lastBackup>30*86400000));
   var inst=installed();
