@@ -36,7 +36,7 @@ Lema: «Que no te cuelen ni una». Primera usuaria: una trabajadora del sector v
 - Estilo sencillo y elegante: tarjetas blancas lisas, sin brillos ni efecto cristal, sin información repetida. Ante la duda, simplificar.
 - Modo claro y oscuro con las mismas variables CSS (`:root`, `prefers-color-scheme`, `[data-theme]`).
 - Tono: cercano y un poco gamberro en los textos («Currando», «Ni uno se escapa»). Los números, siempre serios y claros.
-- El logo lo está diseñando Silvia: no lo cambies sin que lo pida.
+- Logo de Silvia en `logo/` (SVG en color, negro, blanco e icono). Se usa en la cabecera de Hoy y al pie de Ajustes (SVG en línea; la esfera y las agujas cambian con el modo oscuro mediante `--logo-face` y `--logo-hand`), en `favicon.svg`, en los iconos PNG de la app y en la cabecera del PDF (`LOGO_PDF`). No lo cambies sin que lo pida.
 
 ## Pendiente / ideas
 - Horario habitual (hora prevista de entrada y salida) para avisos y para rellenar más rápido.

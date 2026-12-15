@@ -13,7 +13,8 @@
 <meta name="apple-mobile-web-app-title" content="Currómetro">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='15' fill='%230D0D0D'/%3E%3Cpath d='M44.5 19.5A18 18 0 1 0 44.5 44.5' fill='none' stroke='%23FFD200' stroke-width='8' stroke-linecap='round'/%3E%3Cpath d='M32 32l9-9' stroke='%23F3F1EB' stroke-width='5' stroke-linecap='round'/%3E%3Ccircle cx='32' cy='32' r='4.5' fill='%23F3F1EB'/%3E%3C/svg%3E">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="icon" href="icon-192.png" sizes="192x192" type="image/png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Urbanist:wght@300;400;500;600;700&display=swap" rel="stylesheet">
@@ -36,6 +37,8 @@
   --hero-edge:#0D0D0D;   /* border of black surfaces: invisible on light, a hairline on dark */
   --hero-track:#2A2A28;  /* empty part of rings and bars on black */
   --hero-warn:#F07A6C;   /* warning on black (close to the 80 h limit) */
+  --logo-face:#FFFFFF;   /* clock face of the logo: white on light, black on dark (Silvia's two versions) */
+  --logo-hand:#0D0D0D;
   --soft:#FFF4BF;
   --pos:#1E8A57;
   --neg:#B4372B;
@@ -50,12 +53,14 @@
   :root:not([data-theme="light"]){
     --bg:#0E0E0D; --glass:rgba(30,30,28,.74); --surface:#1B1B19; --ink:#F1EFE9; --muted:#9B9992; --line:#2F2F2C;
     --hero:#000000; --hero-ink:#F3F1EB; --hero-muted:#85837C; --hero-edge:#34342F; --soft:#3A3210; --pos:#4CC98A; --neg:#F07A6C; --orb:.16;
+    --logo-face:#0D0D0D; --logo-hand:#FFD200;
     color-scheme:dark;
   }
 }
 :root[data-theme="dark"]{
   --bg:#0E0E0D; --glass:rgba(30,30,28,.74); --surface:#1B1B19; --ink:#F1EFE9; --muted:#9B9992; --line:#2F2F2C;
   --hero:#000000; --hero-ink:#F3F1EB; --hero-muted:#85837C; --hero-edge:#34342F; --soft:#3A3210; --pos:#4CC98A; --neg:#F07A6C; --orb:.16;
+  --logo-face:#0D0D0D; --logo-hand:#FFD200;
   color-scheme:dark;
 }
 *{box-sizing:border-box}
@@ -80,8 +85,12 @@ h2{font-size:15px;font-weight:500;color:var(--muted)}
 .date span{font-weight:300;color:var(--muted)}
 .sub{color:var(--muted);font-size:14px;margin:0}
 .head{display:flex;align-items:center;justify-content:space-between;gap:12px}
-.brand{display:flex;align-items:center;gap:9px;font-weight:600;font-size:18px;letter-spacing:-.01em}
-.brand svg{width:26px;height:26px;flex:none}
+.brand{display:flex;align-items:center}
+.logo{display:block;height:46px;width:auto;flex:none}
+.logo .lg-l{fill:var(--ink)}
+.logo .lg-y{fill:#FFD200}
+.logo .lg-f{fill:var(--logo-face)}
+.logo .lg-h{fill:none;stroke:var(--logo-hand);stroke-width:8.5;stroke-linecap:round;stroke-linejoin:round}
 
 /* glass & cards */
 .glass{background:var(--surface);border:1px solid var(--line);border-radius:var(--r)}
@@ -244,7 +253,7 @@ button.row{width:100%;border:0;background:none;text-align:left}
 .switch input:checked::after{transform:translateX(20px);background:var(--accent)}
 .seg2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .foot{text-align:center;padding:10px 0 4px;display:flex;flex-direction:column;gap:4px;align-items:center}
-.foot b{font-weight:600;font-size:16px}
+.foot .logo{height:68px;margin-bottom:4px}
 
 /* tab bar */
 nav.tabs{position:relative;z-index:2;display:grid;grid-template-columns:repeat(4,1fr);background:var(--surface);border-top:1px solid var(--line);
@@ -312,7 +321,7 @@ body.has-toast main{padding-bottom:110px}
   <!-- HOY -->
   <section class="view" id="v-hoy" aria-label="Hoy">
     <div class="head">
-      <div class="brand" aria-label="Currómetro"><svg viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="15" fill="#0D0D0D"/><path d="M44.5 19.5A18 18 0 1 0 44.5 44.5" fill="none" stroke="#FFD200" stroke-width="8" stroke-linecap="round"/><path d="M32 32l9-9" stroke="#F3F1EB" stroke-width="5" stroke-linecap="round"/><circle cx="32" cy="32" r="4.5" fill="#F3F1EB"/></svg>Currómetro</div>
+      <div class="brand"><svg class="logo" viewBox="444 338 319 150" role="img" aria-label="Currómetro"><title>Currómetro</title><path class="lg-l" d="m447.47,388.31c.12-7.47,2.88-17.59,8.99-22.71,8.85-7.6,21.14-5.43,30.77-.15l.05,13.95c-5.44-3.23-17.68-8.64-23.36,3.68-2.79,6.07-.73,17.98,8.26,18.12,5.13.08,10.68-3.88,14.22-5.9l5.91,13.05c-21.28,14.42-45.24,4.69-44.85-20.04Z"/><path class="lg-l" d="m508.4,411.18c-27.24-1.32-14.66-46.2-13.79-55.82l13.19,2.01c-1.78,16.08-8.52,38.46,7.4,38.71,12.5.2,6.11-28.42,6.38-34l14.13-.14,4.81,49.47c-.9.17-10,1.1-10.54.92l-3.33-11.39c-5.32,6.66-9.51,10.11-18.24,10.24Z"/><path class="lg-l" d="m541.49,354.93v-.36c15.75-5.6,45.62-6.04,44.18,17.15-.48,8-4.31,10.82-12.35,13.03,1.75,3.09,9.01,22.09,11.22,25.01v.27c-13.44,1.86-13.89,1.85-14.07,1.85l-12.14-23.13,1.87,24.41v.18s-14.79,1.75-14.79,1.75l-3.92-60.16Zm15.33,20.93c5.75.27,18.45-.52,14.8-8.86-2.43-5.53-10.62-5.65-16.31-3.94l1.51,12.8Z"/><path class="lg-l" d="m596.26,351.65l.08-.35c16.58-2.08,45.85,3.94,39.44,26.28-2.2,7.71-6.54,9.64-14.87,10.06,1.04,3.39,4.04,23.52,5.56,26.84l-.06.26c-13.52-1.08-13.96-1.19-14.13-1.23l-6.87-25.21-3.44,24.24-.04.18-14.81-1.48,9.15-59.59Zm10.45,23.75c5.56,1.5,18.13,3.47,16.36-5.46-1.18-5.92-9.15-7.81-15.08-7.37l-1.29,12.82Z"/><path class="lg-l" d="m497.25,444.06l-7.28,22.38-15.19-.87-9.69-18.86-3.99,30.71c0,.09-8.28.5-15.03.13l7.75-58.36,12.24-.35c.7,1.45,14.79,26.59,16.39,27.7l6.22-23.56,20.08-1.04,10.4,54.41-13.98,2.48-7.91-34.76Z"/><path class="lg-l" d="m518.02,421.54s.36-.17,31.33-1.49l1.23,13.33-18.53-.02.67,9.19,11.78.36-.2,12.59-10.52-.16,1.62,11.81c1.98.03,18.17.1,19.25.3l.62,12.07-32.8,3.09-4.44-61.07Z"/><path class="lg-l" d="m565.18,483.72l1.31-49.1-12.59-.47.94-14.2,39.37,2.41-1.3,14.37-11.32-.81-.47,47.59-15.93.2Z"/><path class="lg-l" d="m597.73,425.18v-.36c15.77-5.54,45.65-5.84,44.11,17.34-.52,8-4.35,10.8-12.4,12.98,1.74,3.09,8.92,22.13,11.11,25.05v.27c-13.45,1.8-13.9,1.79-14.08,1.79l-12.05-23.18,1.77,24.42v.18s-14.79,1.69-14.79,1.69l-3.67-60.18Zm15.24,21c5.75.29,18.45-.44,14.84-8.79-2.41-5.54-10.59-5.7-16.3-4.01l1.46,12.81Z"/><path class="lg-y" d="M726.2 364.6 L736.9 351.4 L726.6 340.1 L715.3 356.6 Z"/><g transform="translate(-1.1 0)"><circle class="lg-f" cx="699" cy="413" r="33"/><path class="lg-y" d="m686.57,356.17c39.89,5.05,73.95,25.33,73.73,59.26-.43,40.84-29.94,62.83-59.67,64.51-29.3,1.47-43.69-15.38-53.64-42.03-18.26-48.9-9-87.88,39.58-81.73Zm14.49,90.25c34.86,0,36.79-61.58,1.07-65.97-16.68,0-34.88,6.91-35.31,27.64,0,17.59,18.84,38.33,34.24,38.33Z"/><path class="lg-h" d="M699.5 417 L699.5 392 M699.5 417 Q708.3 409.0 715.5 412"/></g></svg></div>
       <span class="pill" id="pill"><i></i><span>Fuera</span></span>
     </div>
     <div id="demo-banner"></div>
@@ -415,7 +424,7 @@ body.has-toast main{padding-bottom:110px}
     </div>
     <p class="note" style="padding:0 4px">Tus datos se quedan solo en este móvil. Para instalar la app: en iPhone, Safari › Compartir › «Añadir a pantalla de inicio»; en Android, Chrome › menú › «Instalar aplicación».</p>
     <button class="btn-s danger" id="wipe">Borrar todos los datos</button>
-    <div class="foot"><b>Currómetro</b><span class="sub">Que no te cuelen ni una.</span></div>
+    <div class="foot"><svg class="logo" viewBox="444 338 319 150" role="img" aria-label="Currómetro"><title>Currómetro</title><path class="lg-l" d="m447.47,388.31c.12-7.47,2.88-17.59,8.99-22.71,8.85-7.6,21.14-5.43,30.77-.15l.05,13.95c-5.44-3.23-17.68-8.64-23.36,3.68-2.79,6.07-.73,17.98,8.26,18.12,5.13.08,10.68-3.88,14.22-5.9l5.91,13.05c-21.28,14.42-45.24,4.69-44.85-20.04Z"/><path class="lg-l" d="m508.4,411.18c-27.24-1.32-14.66-46.2-13.79-55.82l13.19,2.01c-1.78,16.08-8.52,38.46,7.4,38.71,12.5.2,6.11-28.42,6.38-34l14.13-.14,4.81,49.47c-.9.17-10,1.1-10.54.92l-3.33-11.39c-5.32,6.66-9.51,10.11-18.24,10.24Z"/><path class="lg-l" d="m541.49,354.93v-.36c15.75-5.6,45.62-6.04,44.18,17.15-.48,8-4.31,10.82-12.35,13.03,1.75,3.09,9.01,22.09,11.22,25.01v.27c-13.44,1.86-13.89,1.85-14.07,1.85l-12.14-23.13,1.87,24.41v.18s-14.79,1.75-14.79,1.75l-3.92-60.16Zm15.33,20.93c5.75.27,18.45-.52,14.8-8.86-2.43-5.53-10.62-5.65-16.31-3.94l1.51,12.8Z"/><path class="lg-l" d="m596.26,351.65l.08-.35c16.58-2.08,45.85,3.94,39.44,26.28-2.2,7.71-6.54,9.64-14.87,10.06,1.04,3.39,4.04,23.52,5.56,26.84l-.06.26c-13.52-1.08-13.96-1.19-14.13-1.23l-6.87-25.21-3.44,24.24-.04.18-14.81-1.48,9.15-59.59Zm10.45,23.75c5.56,1.5,18.13,3.47,16.36-5.46-1.18-5.92-9.15-7.81-15.08-7.37l-1.29,12.82Z"/><path class="lg-l" d="m497.25,444.06l-7.28,22.38-15.19-.87-9.69-18.86-3.99,30.71c0,.09-8.28.5-15.03.13l7.75-58.36,12.24-.35c.7,1.45,14.79,26.59,16.39,27.7l6.22-23.56,20.08-1.04,10.4,54.41-13.98,2.48-7.91-34.76Z"/><path class="lg-l" d="m518.02,421.54s.36-.17,31.33-1.49l1.23,13.33-18.53-.02.67,9.19,11.78.36-.2,12.59-10.52-.16,1.62,11.81c1.98.03,18.17.1,19.25.3l.62,12.07-32.8,3.09-4.44-61.07Z"/><path class="lg-l" d="m565.18,483.72l1.31-49.1-12.59-.47.94-14.2,39.37,2.41-1.3,14.37-11.32-.81-.47,47.59-15.93.2Z"/><path class="lg-l" d="m597.73,425.18v-.36c15.77-5.54,45.65-5.84,44.11,17.34-.52,8-4.35,10.8-12.4,12.98,1.74,3.09,8.92,22.13,11.11,25.05v.27c-13.45,1.8-13.9,1.79-14.08,1.79l-12.05-23.18,1.77,24.42v.18s-14.79,1.69-14.79,1.69l-3.67-60.18Zm15.24,21c5.75.29,18.45-.44,14.84-8.79-2.41-5.54-10.59-5.7-16.3-4.01l1.46,12.81Z"/><path class="lg-y" d="M726.2 364.6 L736.9 351.4 L726.6 340.1 L715.3 356.6 Z"/><g transform="translate(-1.1 0)"><circle class="lg-f" cx="699" cy="413" r="33"/><path class="lg-y" d="m686.57,356.17c39.89,5.05,73.95,25.33,73.73,59.26-.43,40.84-29.94,62.83-59.67,64.51-29.3,1.47-43.69-15.38-53.64-42.03-18.26-48.9-9-87.88,39.58-81.73Zm14.49,90.25c34.86,0,36.79-61.58,1.07-65.97-16.68,0-34.88,6.91-35.31,27.64,0,17.59,18.84,38.33,34.24,38.33Z"/><path class="lg-h" d="M699.5 417 L699.5 392 M699.5 417 Q708.3 409.0 715.5 412"/></g></svg><span class="sub">Que no te cuelen ni una.</span></div>
   </section>
 </main>
 
@@ -1014,6 +1023,8 @@ function pdfWrap(s,w,f,size,sep){
   if(cur) lines.push(cur);
   return lines.map(function(l){ return pdfFit(l,w,f,size); });
 }
+// Silvia's logo for the PDF header, in the logo's own coordinates (viewBox 444 338 319 150)
+var LOGO_PDF="0.051 g 447.5 388.3 m 447.6 380.8 450.4 370.7 456.5 365.6 c 465.3 358 477.6 360.2 487.2 365.5 c 487.3 379.4 l 481.8 376.2 469.6 370.8 463.9 383.1 c 461.1 389.2 463.2 401.1 472.2 401.2 c 477.3 401.3 482.9 397.3 486.4 395.3 c 492.3 408.4 l 471 422.8 447.1 413 447.5 388.3 c h 508.4 411.2 m 481.2 409.9 493.7 365 494.6 355.4 c 507.8 357.4 l 506 373.5 499.3 395.8 515.2 396.1 c 527.7 396.3 521.3 367.7 521.6 362.1 c 535.7 361.9 l 540.5 411.4 l 539.6 411.6 530.5 412.5 530 412.3 c 526.6 400.9 l 521.3 407.6 517.1 411.1 508.4 411.2 c h 541.5 354.9 m 541.5 354.6 l 557.2 349 587.1 348.5 585.7 371.7 c 585.2 379.7 581.4 382.5 573.3 384.7 c 575.1 387.8 582.3 406.8 584.5 409.8 c 584.5 410 l 571.1 411.9 570.7 411.9 570.5 411.9 c 558.3 388.7 l 560.2 413.2 l 560.2 413.3 l 560.2 413.3 545.4 415.1 545.4 415.1 c 541.5 354.9 l h 556.8 375.9 m 562.6 376.1 575.3 375.3 571.6 367 c 569.2 361.5 561 361.4 555.3 363.1 c 556.8 375.9 l h 596.3 351.7 m 596.3 351.3 l 612.9 349.2 642.2 355.2 635.8 377.6 c 633.6 385.3 629.2 387.2 620.9 387.6 c 621.9 391 624.9 411.2 626.5 414.5 c 626.4 414.7 l 612.9 413.7 612.4 413.5 612.3 413.5 c 605.4 388.3 l 602 412.5 l 601.9 412.7 l 587.1 411.2 l 596.3 351.6 l h 606.7 375.4 m 612.3 376.9 624.8 378.9 623.1 369.9 c 621.9 364 613.9 362.1 608 362.6 c 606.7 375.4 l h 497.3 444.1 m 490 466.4 l 474.8 465.6 l 465.1 446.7 l 461.1 477.4 l 461.1 477.5 452.8 477.9 446.1 477.6 c 453.8 419.2 l 466.1 418.8 l 466.8 420.3 480.9 445.4 482.5 446.5 c 488.7 423 l 508.8 421.9 l 519.2 476.3 l 505.2 478.8 l 497.3 444.1 l h 518 421.5 m 518 421.5 518.4 421.4 549.4 420.1 c 550.6 433.4 l 532.1 433.4 l 532.7 442.6 l 544.5 442.9 l 544.3 455.5 l 533.8 455.3 l 535.4 467.2 l 537.4 467.2 553.6 467.3 554.7 467.5 c 555.3 479.5 l 522.5 482.6 l 518 421.5 l h 565.2 483.7 m 566.5 434.6 l 553.9 434.2 l 554.8 420 l 594.2 422.4 l 592.9 436.7 l 581.6 435.9 l 581.1 483.5 l 565.2 483.7 l h 597.7 425.2 m 597.7 424.8 l 613.5 419.3 643.4 419 641.8 442.2 c 641.3 450.2 637.5 453 629.4 455.1 c 631.2 458.2 638.4 477.3 640.6 480.2 c 640.6 480.5 l 627.1 482.3 626.7 482.3 626.5 482.3 c 614.4 459.1 l 616.2 483.5 l 616.2 483.7 l 616.2 483.7 601.4 485.4 601.4 485.4 c 597.7 425.2 l h 613 446.2 m 618.7 446.5 631.4 445.7 627.8 437.4 c 625.4 431.9 617.2 431.7 611.5 433.4 c 613 446.2 l h f\n1 0.824 0 rg 726.2 364.6 m 736.9 351.4 l 726.6 340.1 l 715.3 356.6 l h f\n1 g 730.9 413 m 730.9 431.2 716.1 446 697.9 446 c 679.7 446 664.9 431.2 664.9 413 c 664.9 394.8 679.7 380 697.9 380 c 716.1 380 730.9 394.8 730.9 413 c h f\n1 0.824 0 rg 685.5 356.2 m 725.4 361.2 759.4 381.5 759.2 415.4 c 758.8 456.3 729.3 478.3 699.5 479.9 c 670.2 481.4 655.8 464.6 645.9 437.9 c 627.6 389 636.9 350 685.5 356.2 c h 700 446.4 m 734.8 446.4 736.8 384.8 701 380.5 c 684.4 380.5 666.2 387.4 665.7 408.1 c 665.7 425.7 684.6 446.4 700 446.4 c h f\n0.051 G 8.5 w 1 J 1 j 698.4 417 m 698.4 392 l 698.4 417 m 704.3 411.7 709.6 410 714.4 412 c S", LOGO_VB=[444,338,319,150];
 function PdfDoc(){
   var P=[], cur=0;
   function add(s){ P[cur]+=s; }
@@ -1027,6 +1038,8 @@ function PdfDoc(){
     text:function(x,y,s,o){ o=o||{}; var f=o.f||1, sz=o.size||9; s=String(s); if(o.w) s=pdfFit(s,o.w,f,sz); if(o.right) x-=pdfW(s,f,sz);
       add("BT /F"+f+" "+sz+" Tf "+rgb(o.color)+n(x)+" "+n(PDF_H-y)+" Td ("+pdfEnc(s)+") Tj ET\n"); },
     line:function(x1,y1,x2,y2,wd,g){ add(n(g||0)+" G "+n(wd||0.5)+" w "+n(x1)+" "+n(PDF_H-y1)+" m "+n(x2)+" "+n(PDF_H-y2)+" l S\n"); },
+    // drawing in logo coordinates (y down), placed with its top-left corner at x,y and h points tall
+    art:function(x,y,h,ops,vb){ var s=h/vb[3]; add("q "+n(s)+" 0 0 "+n(-s)+" "+n(x-s*vb[0])+" "+n(PDF_H-y+s*vb[1])+" cm\n"+ops+"\nQ\n"); },
     rect:function(x,y,w,h,g){ add(n(g)+" g "+n(x)+" "+n(PDF_H-y-h)+" "+n(w)+" "+n(h)+" re f\n"); },
     bytes:function(title,when){
       var objs=["<< /Type /Catalog /Pages 2 0 R >>", "",
@@ -1073,7 +1086,7 @@ function monthPdf(ms){
 
   // header
   doc.newPage(); y=M;
-  doc.text(M,y+20,"Registro de jornada",{f:2,size:20}); doc.text(R,y+20,"Currómetro",{f:2,size:10,right:true,color:GRAY});
+  doc.text(M,y+20,"Registro de jornada",{f:2,size:20}); var lh=30; doc.art(R-lh*LOGO_VB[2]/LOGO_VB[3],y-3,lh,LOGO_PDF,LOGO_VB);
   y+=44; doc.text(M,y,title,{size:13}); y+=20;
   var weekly=S.targets.reduce(function(a,b){ return a+b; },0)*60000;
   if(name){ doc.text(M,y,"Trabajador/a: "+name,{size:9.5}); y+=14; }
