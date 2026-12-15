@@ -322,6 +322,11 @@ textarea.out{width:100%;min-height:170px;font-size:13px;padding:10px;border-radi
 .xrow{display:flex;flex-direction:column;gap:8px;padding:12px 16px}
 .xrow + .xrow{border-top:1px solid var(--line)}
 .xrow .top{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.xst{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:8px 10px 8px 14px;border-radius:999px;border:1px solid var(--line);background:var(--surface);font-weight:500;font-size:14px}
+.xst svg{width:16px;height:16px;flex:none}
+.xst.pendiente{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.xopts{display:flex;flex-direction:column;gap:4px}
+.link.sm{padding:10px 8px;font-size:14px;color:var(--muted)}
 
 /* toast */
 .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(90px + env(safe-area-inset-bottom));z-index:30;
@@ -397,6 +402,7 @@ body.has-toast main{padding-bottom:110px}
       <div class="cal" id="cal"></div>
       <div class="legend"><span><i class="sw y" style="border-radius:50%;width:9px;height:9px"></i>Extra</span><span><i class="sw" style="background:var(--soft)"></i>Festivo o libre</span><span><i class="sw" style="background:none;border:1.5px dashed var(--neg)"></i>Sin apuntar</span></div>
     </div>
+    <button class="btn-s" id="cal-export">Exportar este mes <span class="sub">PDF</span></button>
   </section>
 
   <!-- RESUMEN -->
@@ -419,6 +425,7 @@ body.has-toast main{padding-bottom:110px}
     <div class="stack">
       <h2 id="mo-title">Mes</h2>
       <div class="glass card stats" id="mo-stats"></div>
+      <button class="btn-s" id="mo-export">Exportar este mes <span class="sub">PDF</span></button>
     </div>
   </section>
 
@@ -506,7 +513,7 @@ var ARROW='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-wid
 /* ---------- state ---------- */
 function defaults(){ return {v:2, sessions:[], paused:false, notes:{}, targets:[0,480,480,480,480,480,0], demo:false,
   trips:{}, dieta:{on:true, importe:12, kmMin:1, eurKm:0}, days:{}, extras:{}, profile:{name:""},
-  targetHist:[], lastBackup:null}; }
+  targetHist:[], lastBackup:null, notExtra:{}}; }
 function normalize(o){
   var s=Object.assign(defaults(),o);
   s.dieta=Object.assign(defaults().dieta,o.dieta||{});
@@ -514,6 +521,7 @@ function normalize(o){
   s.profile=Object.assign({name:""},o.profile||{});
   s.targetHist=Array.isArray(o.targetHist)?o.targetHist:[];
   s.lastBackup=typeof o.lastBackup==="number"?o.lastBackup:null;
+  s.notExtra=o.notExtra&&typeof o.notExtra==="object"?o.notExtra:{};
   return s;
 }
 function load(){
@@ -727,6 +735,8 @@ function renderCal(){
   }
   $("cal").innerHTML=h;
   $("cal").querySelectorAll(".cell[data-k]").forEach(function(c){ c.onclick=function(){ openEditor(c.dataset.k); }; });
+  $("cal-export").hidden = ms>monthStart(now);
+  $("cal-export").onclick=function(){ openMonthExport(ms); };
 
 }
 
@@ -770,6 +780,7 @@ function renderRes(){
   for(var d3=mS; d3<mE; d3=addDays(d3,1)){ var k3=dayKey(d3), w3=dayWorked(k3,now); mt+=w3; mg+=target(d3); if(w3) days++; if(dayType(k3)!=="normal") spec++; }
   var mb=balance(mS,mE), miss=missingIn(mS,mE).length;
   $("mo-title").textContent=cap(MONTHS[ref.getMonth()])+" "+ref.getFullYear();
+  $("mo-export").onclick=function(){ openMonthExport(mS); };
   var tm=rangeTrips(mS,mE);
   $("mo-stats").innerHTML=
     '<div class="stat"><b>'+hm(mt)+'</b><span>trabajadas</span></div>'+
@@ -987,29 +998,38 @@ function drawEditor(ed){
 }
 
 /* extras manager */
-var xAll=false;
-function openExtrasFresh(){ xAll=false; openExtras(); }
+var xAll=false, xOpen=null;
+function openExtrasFresh(){ xAll=false; xOpen=null; openExtras(); }
 function openExtras(){
   var keys=Object.keys(S.extras).sort().reverse(), h='<div><h1 style="font-size:24px">Horas extra</h1><p class="sub">Apunta cuáles te han pagado o compensado. Las pendientes son las que te deben.</p></div>';
   var ow=owed();
   h+='<div class="tiles"><div class="tile dark"><span>Te deben</span><b><em>'+hm(ow)+'</em></b></div><div class="tile"><span>Este año</span><b>'+hm(yearExtras(new Date().getFullYear()))+'</b><span>de 80 h</span></div></div>';
   if(keys.length){
-    h+='<div class="glass flush">';
-    keys.forEach(function(k){
-      var x=S.extras[k];
-      h+='<div class="xrow"><div class="top"><strong class="num" style="flex:1">'+shortDate(fromKey(k))+'</strong><span class="v num">'+hm(x.min*60000)+' h</span>'+
-        '<button class="del" data-k="'+k+'" data-rm="1" aria-label="Quitar">'+IC.trash+'</button></div><div class="segc sm">';
-      Object.keys(XST).forEach(function(s){ h+='<button data-k="'+k+'" data-s="'+s+'" aria-pressed="'+(x.status===s)+'">'+XST[s]+'</button>'; });
+    // grouped by status; a row shows one chip, and opens to change it or remove it
+    var GRP={pendiente:"Pendientes",pagada:"Pagadas",compensada:"Compensadas"};
+    Object.keys(GRP).forEach(function(st){
+      var ks=keys.filter(function(k){ return S.extras[k].status===st; }); if(!ks.length) return;
+      h+='<div class="stack" style="gap:8px"><h2>'+GRP[st]+'</h2><div class="glass flush">';
+      ks.forEach(function(k){
+        var x=S.extras[k], open=xOpen===k;
+        h+='<div class="xrow"><div class="top"><strong class="num" style="flex:1">'+shortDate(fromKey(k))+'</strong><span class="v num">'+hm(x.min*60000)+' h</span>'+
+          '<button class="xst '+st+'" data-open="'+k+'" aria-expanded="'+open+'" aria-label="'+esc(shortDate(fromKey(k)))+': '+XST[st]+'. Cambiar">'+XST[st]+'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="'+(open?"M6 15l6-6 6 6":"M6 9l6 6 6-6")+'"/></svg></button></div>';
+        if(open){
+          h+='<div class="xopts"><div class="segc sm">';
+          Object.keys(XST).forEach(function(s){ h+='<button data-k="'+k+'" data-s="'+s+'" aria-pressed="'+(x.status===s)+'">'+XST[s]+'</button>'; });
+          h+='</div><button class="link" data-k="'+k+'" data-rm="1">Quitar esta hora extra</button></div>';
+        }
+        h+='</div>';
+      });
       h+='</div></div>';
     });
-    h+='</div>';
   } else h+='<div class="glass empty">Aún no has marcado ninguna hora extra.</div>';
   var cand=[], today=startOfDay(Date.now());
-  for(var d=addDays(today,-60); d<=today; d=addDays(d,1)){ var k=dayKey(d); if(!S.extras[k] && excess(k)>=15*60000) cand.push(k); }
+  for(var d=addDays(today,-60); d<=today; d=addDays(d,1)){ var k=dayKey(d); if(!S.extras[k] && !S.notExtra[k] && excess(k)>=15*60000) cand.push(k); }
   if(cand.length){
     h+='<div class="stack" style="gap:8px"><h2>Por encima de tu jornada, sin clasificar</h2><div class="glass flush">';
     // the three most recent first; the rest on request, so the list never becomes a wall of buttons
-    cand.reverse().slice(0, xAll ? cand.length : 3).forEach(function(k){ h+='<div class="row"><div class="t num"><strong>'+shortDate(fromKey(k))+'</strong><span>'+signed(excess(k))+' sobre la jornada</span></div><button class="go" data-mark="'+k+'">Es extra<i>'+ARROW+'</i></button></div>'; });
+    cand.reverse().slice(0, xAll ? cand.length : 3).forEach(function(k){ h+='<div class="row"><div class="t num"><strong>'+shortDate(fromKey(k))+'</strong><span>'+signed(excess(k))+' sobre la jornada</span></div><button class="link sm" data-no="'+k+'">No es</button><button class="go" data-mark="'+k+'">Es extra<i>'+ARROW+'</i></button></div>'; });
     h+='</div>';
     if(!xAll && cand.length>3) h+='<button class="btn-s" id="x-all" style="justify-content:center">Ver todos ('+cand.length+')</button>';
     h+='</div>';
@@ -1017,8 +1037,10 @@ function openExtras(){
   h+='<div class="sheet-actions one"><button class="btn alt" id="x-close">Cerrar</button></div>';
   var keep=$("sheet").scrollTop; showSheet(h); $("sheet").scrollTop=keep; sheetRefresh=openExtras;
   if($("x-all")) $("x-all").onclick=function(){ xAll=true; openExtras(); };
-  $("sheet").querySelectorAll("[data-s]").forEach(function(b){ b.onclick=function(){ var k=b.dataset.k; if(S.extras[k].status===b.dataset.s) return; var snap=JSON.stringify(S); S.extras[k].status=b.dataset.s; save(); render(); openExtras(); toast("Guardado",snap); }; });
-  $("sheet").querySelectorAll("[data-rm]").forEach(function(b){ b.onclick=function(){ var snap=JSON.stringify(S); delete S.extras[b.dataset.k]; save(); render(); openExtras(); toast("Quitada",snap); }; });
+  $("sheet").querySelectorAll("[data-open]").forEach(function(b){ b.onclick=function(){ xOpen = xOpen===b.dataset.open ? null : b.dataset.open; openExtras(); }; });
+  $("sheet").querySelectorAll("[data-s]").forEach(function(b){ b.onclick=function(){ var k=b.dataset.k; xOpen=null; if(S.extras[k].status===b.dataset.s){ openExtras(); return; } var snap=JSON.stringify(S); S.extras[k].status=b.dataset.s; save(); render(); openExtras(); toast(XST[b.dataset.s]+": "+shortDate(fromKey(k)),snap); }; });
+  $("sheet").querySelectorAll("[data-rm]").forEach(function(b){ b.onclick=function(){ var snap=JSON.stringify(S); xOpen=null; delete S.extras[b.dataset.k]; save(); render(); openExtras(); toast("Quitada",snap); }; });
+  $("sheet").querySelectorAll("[data-no]").forEach(function(b){ b.onclick=function(){ var snap=JSON.stringify(S); S.notExtra[b.dataset.no]=true; save(); render(); openExtras(); toast("Vale, no es hora extra.",snap); }; });
   $("sheet").querySelectorAll("[data-mark]").forEach(function(b){ b.onclick=function(){ var k=b.dataset.mark, snap=JSON.stringify(S); S.extras[k]={min:Math.round(excess(k)/60000),status:"pendiente"}; save(); render(); openExtras(); toast("Guardado",snap); }; });
   $("x-close").onclick=closeSheet;
 }

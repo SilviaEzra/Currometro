@@ -20,6 +20,7 @@ Lema: «Que no te cuelen ni una». Primera usuaria: una trabajadora del sector v
 - `lastBackup`: fecha (ms) de la última copia de seguridad; si pasan 30 días, Hoy avisa.
 - `days[YYYY-MM-DD] = {type}`: festivo, vacaciones, baja o libre (su jornada prevista pasa a 0).
 - `extras[YYYY-MM-DD] = {min, status}`: horas extra marcadas por el usuario; estados pendiente, pagada o compensada.
+- `notExtra[YYYY-MM-DD] = true`: días por encima de la jornada que el usuario descartó («No es»); ya no salen en la lista «sin clasificar».
 - `trips[YYYY-MM-DD] = {km, dieta}`: `dieta` null = automática según `dieta.kmMin`; true/false = forzada.
 - `dieta = {on, importe, kmMin, eurKm}`: módulo opcional de dietas y kilómetros (12 € por dieta por defecto).
 - `profile = {name}`: nombre opcional del trabajador; sale en el PDF.
