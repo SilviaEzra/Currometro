@@ -142,7 +142,11 @@ h2{font-size:15px;font-weight:500;color:var(--muted)}
 .hcap b{color:var(--hero-ink);font-weight:500}
 
 /* buttons */
-.actions{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.actions{display:grid;grid-template-columns:1fr 1fr;gap:10px;scroll-margin-bottom:calc(150px + env(safe-area-inset-bottom))}
+.forgot{grid-column:1/-1;display:flex;flex-direction:column;gap:10px;padding:16px;border-radius:var(--r);background:var(--surface);border:1.5px solid var(--ink)}
+.forgot .fg-t{margin:0;font-size:18px;font-weight:600;letter-spacing:-.01em}
+.forgot .err:empty{display:none}
+.forgot .link{align-self:center}
 .btn{border:0;border-radius:999px;min-height:60px;padding:14px 20px;font-weight:600;font-size:18px;
   display:flex;align-items:center;justify-content:center;gap:10px;transition:transform .08s ease}
 .btn:active{transform:scale(.98)}
@@ -581,9 +585,10 @@ function toast(msg,snap,long){
   undoSnap=snap||null; $("toast-msg").textContent=msg; $("toast-undo").hidden=!snap; $("toast").hidden=false;
   document.body.classList.add("has-toast");
   armToast(long?20000:10000);
+  if(view==="hoy" && $("scrim").hidden) requestAnimationFrame(function(){ $("actions").scrollIntoView({block:"nearest",behavior:"smooth"}); });
 }
-["pointerenter","pointerdown","focusin"].forEach(function(ev){ $("toast").addEventListener(ev,function(){ clearTimeout(toastTimer); }); });
-["pointerleave","focusout"].forEach(function(ev){ $("toast").addEventListener(ev,function(){ if(!$("toast").hidden) armToast(4000); }); });
+["pointerdown","focusin"].forEach(function(ev){ $("toast-undo").addEventListener(ev,function(){ clearTimeout(toastTimer); }); });
+["pointerleave","pointercancel","focusout"].forEach(function(ev){ $("toast-undo").addEventListener(ev,function(){ if(!$("toast").hidden) armToast(4000); }); });
 $("toast-undo").addEventListener("click",function(){
   if(undoSnap){ S=normalize(JSON.parse(undoSnap)); undoSnap=null; commit(); if(!$("scrim").hidden && sheetRefresh) sheetRefresh(); }
   clearTimeout(toastTimer); hideToast();
@@ -598,12 +603,36 @@ var IC={
 };
 
 /* ---------- HOY ---------- */
+/* Hoy re-renders every second: replace markup only when it changes, so a tap is never lost mid-render */
+function put(el,html,bind){ if(el._html===html) return false; el._html=html; el.innerHTML=html; if(bind) bind(); return true; }
+/* F3: a clock-in left open for more than 14 h is almost surely a forgotten clock-out */
+function forgotHtml(o){
+  var tgt=(S.targets[new Date(o.start).getDay()]||480)*60000, guess=Math.min(o.start+tgt, Date.now()-60000);
+  return '<div class="forgot" role="group" aria-labelledby="fg-t"><p class="fg-t" id="fg-t">¿Se te olvidó fichar la salida?</p>'+
+    '<p class="sub">Entraste el '+esc(longDate(o.start).toLowerCase())+' a las '+clock(o.start)+' y sigue abierto. Dinos a qué hora saliste.</p>'+
+    '<label class="field" for="fg-time">Hora de salida<input id="fg-time" type="time" value="'+clock(guess)+'"></label>'+
+    '<p class="err" id="fg-err" role="alert"></p>'+
+    '<button class="btn main full" id="fg-save">'+IC.out+'Guardar salida</button>'+
+    '<button class="link" id="fg-keep">Sigo currando</button></div>';
+}
+function bindForgot(o){
+  $("fg-save").onclick=function(){
+    var v=$("fg-time").value, m=/^(\d\d):(\d\d)$/.exec(v), inp=$("fg-time");
+    if(!m){ inp.setAttribute("aria-invalid","true"); $("fg-err").textContent="Pon la hora a la que saliste."; return; }
+    var d=new Date(o.start); d.setHours(+m[1],+m[2],0,0); var end=d.getTime(); if(end<=o.start) end=addDays(end,1);
+    if(end>Date.now()){ inp.setAttribute("aria-invalid","true"); $("fg-err").textContent="Esa hora aún no ha llegado."; return; }
+    var snap=JSON.stringify(S); o.end=end; S.paused=false; commit(); toast("Salida guardada a las "+clock(end)+".",snap);
+  };
+  $("fg-keep").onclick=function(){ var snap=JSON.stringify(S); o.longOk=true; commit(); toast("Vale, sigues currando.",snap); };
+}
+function isStale(o,now){ return !!o && !o.longOk && now-o.start>14*3600000; }
 function renderHoy(){
   var now=Date.now(), k=dayKey(now), st=status(), w=dayWorked(k,now), tg=target(now), ty=dayType(k);
-  $("demo-banner").innerHTML = S.demo ? '<div class="banner"><span>Son datos de ejemplo para que veas cómo va.</span><button class="go" id="clear-demo">Empezar de cero<i>'+ARROW+'</i></button></div>' : "";
-  if(S.demo) $("clear-demo").onclick=function(){ S=defaults(); commit(); toast("Todo limpio. Pulsa «Entrar» cuando empieces."); };
+  put($("demo-banner"), S.demo ? '<div class="banner"><span>Son datos de ejemplo para que veas cómo va.</span><button class="go" id="clear-demo">Empezar de cero<i>'+ARROW+'</i></button></div>' : "", function(){
+    if(S.demo) $("clear-demo").onclick=function(){ S=defaults(); commit(); toast("Todo limpio. Pulsa «Entrar» cuando empieces."); };
+  });
   var d=new Date(now);
-  $("today-date").innerHTML=cap(DOWL[d.getDay()])+' <span>'+d.getDate()+' '+MONTHS[d.getMonth()].slice(0,3)+'</span>';
+  put($("today-date"),cap(DOWL[d.getDay()])+' <span>'+d.getDate()+' '+MONTHS[d.getMonth()].slice(0,3)+'</span>');
   var ss=daySessions(k);
   $("today-sub").textContent = ty!=="normal" ? TYPES[ty]+". Si trabajas, todo cuenta como exceso." : ss.length ? "" : (tg ? "Aún no has fichado" : "Hoy no tienes jornada");
   $("today-sub").hidden = !$("today-sub").textContent;
@@ -620,30 +649,36 @@ function renderHoy(){
   $("hero-goal").textContent = tg ? "Jornada de "+dur(tg) : "Sin jornada";
   var lastS=ss[ss.length-1], right="";
   if(st==="work" && tg && w<tg) right="Salida aprox. <b>"+clock(now+tg-w)+"</b>";
+  else if(st==="pause" && lastS && lastS.end!=null) right="Pausa desde <b>"+clock(lastS.end)+"</b>";
   else if(lastS && lastS.end!=null) right="Salida <b>"+clock(lastS.end)+"</b>";
-  $("hcap").innerHTML = ss.length ? "<span>Entrada <b>"+clock(ss[0].start)+"</b></span><span>"+right+"</span>" : "<span>"+(tg?"Aún no has fichado":"Día libre. Que nadie te lo quite.")+"</span>";
+  put($("hcap"), ss.length ? "<span>Entrada <b>"+clock(ss[0].start)+"</b></span><span>"+right+"</span>" : "<span>"+(tg?"Aún no has fichado":"Día libre. Que nadie te lo quite.")+"</span>");
 
-  var A=$("actions");
-  if(st==="out") A.innerHTML='<button class="btn main full" data-a="in">'+IC.in+'Entrar</button>';
-  else if(st==="work") A.innerHTML='<button class="btn alt" data-a="pause">'+IC.pause+'Pausa</button><button class="btn main" data-a="out">'+IC.out+'Salir</button>';
-  else A.innerHTML='<button class="btn main" data-a="resume">'+IC.in+'Volver</button><button class="btn alt" data-a="out">'+IC.out+'Terminar</button>';
-  A.querySelectorAll("[data-a]").forEach(function(b){ b.onclick=function(){ act(b.dataset.a); }; });
+  var A=$("actions"), o=openSession(), html;
+  if(isStale(o,now)) html=forgotHtml(o);
+  else if(st==="out") html='<button class="btn main full" data-a="in">'+IC.in+'Entrar</button>';
+  else if(st==="work") html='<button class="btn alt" data-a="pause">'+IC.pause+'Pausa</button><button class="btn main" data-a="out">'+IC.out+'Salir</button>';
+  else html='<button class="btn main" data-a="resume">'+IC.in+'Volver</button><button class="btn alt" data-a="out">'+IC.out+'Terminar</button>';
+  put(A, html, function(){
+    A.querySelectorAll("[data-a]").forEach(function(b){ b.onclick=function(){ act(b.dataset.a); }; });
+    if(isStale(o,now)) bindForgot(o);
+  });
 
   var miss=missingIn(monthStart(now), monthEnd(now));
-  $("miss-alert").innerHTML = miss.length ? '<div class="alert"><span>'+(miss.length===1?"Tienes 1 día sin apuntar":"Tienes "+miss.length+" días sin apuntar")+' este mes.</span><button class="go" id="miss-go">Revisar<i>'+ARROW+'</i></button></div>' : "";
-  if(miss.length) $("miss-go").onclick=function(){ calMonth=monthStart(now); go("cal"); };
+  put($("miss-alert"), miss.length ? '<div class="alert"><span>'+(miss.length===1?"Tienes 1 día sin apuntar":"Tienes "+miss.length+" días sin apuntar")+' este mes.</span><button class="go" id="miss-go">Revisar<i>'+ARROW+'</i></button></div>' : "", function(){
+    if(miss.length) $("miss-go").onclick=function(){ calMonth=monthStart(Date.now()); go("cal"); };
+  });
 
   $("trip-card").hidden=!S.dieta.on;
   if(S.dieta.on){
     var kmIn=$("km-today"), tk=kmDay(k);
     if(document.activeElement!==kmIn) kmIn.value = tk ? tk : "";
-    $("trip-sub").innerHTML = dietaDay(k) ? '<span class="chip pos">Dieta de hoy: '+eur(S.dieta.importe)+'</span>' : tk ? 'Sin dieta (desde '+num(S.dieta.kmMin)+' km)' : 'Apunta los km que hagas';
+    put($("trip-sub"), dietaDay(k) ? '<span class="chip pos">Dieta de hoy: '+eur(S.dieta.importe)+'</span>' : tk ? 'Sin dieta (desde '+num(S.dieta.kmMin)+' km)' : 'Apunta los km que hagas');
   }
   var ws=startOfWeek(now), wt=0, wg=0;
   for(var i=0;i<7;i++){ var dd=addDays(ws,i); wt+=dayWorked(dayKey(dd),now); wg+=target(dd); }
   $("tw-val").textContent=hm(wt); $("tw-sub").textContent="de "+dur(wg);
   var ow=owed();
-  $("tx-val").innerHTML=ow ? "<em>"+hm(ow)+"</em>" : "0:00";
+  put($("tx-val"), ow ? "<em>"+hm(ow)+"</em>" : "0:00");
   $("tx-sub").textContent= ow ? "te deben" : "nadie te debe nada";
 }
 
@@ -1250,7 +1285,8 @@ render();
   var sp=$("splash"); if(!sp) return;
   var reduce=window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
   var target=document.querySelector("#v-hoy .brand .logo");
-  if(reduce || !sp.animate || !target){ sp.remove(); return; }
+  var seen=false; try{ seen=sessionStorage.getItem("cm.splash")==="1"; sessionStorage.setItem("cm.splash","1"); }catch(e){}
+  if(seen || reduce || !sp.animate || !target){ sp.remove(); return; }
   var box=sp.querySelector(".sp-logo"), bg=sp.querySelector(".sp-bg"), copy=sp.querySelector(".sp-copy");
   var main=$("main"), nav=document.querySelector("nav.tabs"), anims=[], done=false;
   var clone=target.cloneNode(true); clone.removeAttribute("role"); clone.removeAttribute("aria-label");
