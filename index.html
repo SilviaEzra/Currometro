@@ -418,13 +418,14 @@ body.has-toast main{padding-bottom:110px}
     <div class="glass card stack">
       <div class="total"><b class="num" id="wk-total">0:00</b><span class="sub" id="wk-of"></span></div>
       <div class="chart" id="chart"></div>
+      <p class="note" id="wk-note" hidden></p>
     </div>
 
     <div class="hero" id="extra-card"></div>
 
     <div class="stack">
       <h2 id="mo-title">Mes</h2>
-      <div class="glass card stats" id="mo-stats"></div>
+      <div class="glass card stack"><div class="stats" id="mo-stats"></div><p class="note" id="mo-note" hidden></p></div>
       <button class="btn-s" id="mo-export">Exportar este mes <span class="sub">PDF</span></button>
     </div>
   </section>
@@ -741,6 +742,13 @@ function renderCal(){
 }
 
 /* ---------- RESUMEN ---------- */
+/* A day with nothing logged counts as 0 h, so the balance drops by its whole jornada: say so, with the amount */
+function missNote(el,keys){
+  if(!keys.length){ el.hidden=true; return; }
+  var lost=keys.reduce(function(a,k){ return a+target(fromKey(k)); },0);
+  el.hidden=false;
+  el.innerHTML='El saldo cuenta '+(keys.length===1?'el día sin apuntar':'los '+keys.length+' días sin apuntar')+' como 0 horas (<b class="num">−'+hm(lost)+'</b>). Apúntalo'+(keys.length===1?'':'s')+' y se corrige solo.';
+}
 var wkOffset=0;
 function renderRes(){
   var now=Date.now(), ws=addDays(startOfWeek(now),wkOffset*7), we=addDays(ws,7), tk=dayKey(now);
@@ -778,7 +786,9 @@ function renderRes(){
   var ref=new Date(addDays(ws,3)), mS=new Date(ref.getFullYear(),ref.getMonth(),1).getTime(), mE=new Date(ref.getFullYear(),ref.getMonth()+1,1).getTime();
   var mt=0, mg=0, days=0, spec=0;
   for(var d3=mS; d3<mE; d3=addDays(d3,1)){ var k3=dayKey(d3), w3=dayWorked(k3,now); mt+=w3; mg+=target(d3); if(w3) days++; if(dayType(k3)!=="normal") spec++; }
-  var mb=balance(mS,mE), miss=missingIn(mS,mE).length;
+  var mb=balance(mS,mE), missK=missingIn(mS,mE), miss=missK.length;
+  missNote($("mo-note"), missK);
+  missNote($("wk-note"), missingIn(ws,we));
   $("mo-title").textContent=cap(MONTHS[ref.getMonth()])+" "+ref.getFullYear();
   $("mo-export").onclick=function(){ openMonthExport(mS); };
   var tm=rangeTrips(mS,mE);
@@ -1085,7 +1095,25 @@ function exportSheet(title,name,text,type,onDone){
 function download(blob,name){ try{ var u=URL.createObjectURL(blob), a=document.createElement("a"); a.href=u; a.download=name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(function(){ URL.revokeObjectURL(u); },3000); }catch(e){} }
 $("exp-month").onclick=function(){ openMonthExport(); };
 $("exp-all").onclick=function(){ exportSheet("Todas tus horas","currometro-todo.csv",csv(-Infinity,Infinity),"text/csv"); };
-$("backup").onclick=function(){ exportSheet("Copia de seguridad","currometro-copia-"+dayKey(Date.now())+".json",JSON.stringify(S),"application/json",function(){ S.lastBackup=Date.now(); save(); render(); }); };
+$("backup").onclick=openBackup;
+function openBackup(){
+  var name="currometro-copia-"+dayKey(Date.now())+".json", text=JSON.stringify(S), type="application/json";
+  var ks=Object.keys(IDX).sort(), canShare=false;
+  try{ canShare=!inFrame && navigator.canShare && navigator.canShare({files:[new File([text],name,{type:type})]}); }catch(e){}
+  var what = ks.length ? '<b>'+ks.length+(ks.length===1?' día':' días')+' con horas</b>, del '+esc(shortDate(fromKey(ks[0])).toLowerCase())+' al '+esc(shortDate(fromKey(ks[ks.length-1])).toLowerCase())+', con tu jornada, horas extra y notas.' : 'Aún no tienes horas apuntadas; la copia guarda tu jornada y tus ajustes.';
+  var h='<div><h1 style="font-size:24px">Copia de seguridad</h1><p class="sub">Un archivo con todo lo que has apuntado. Guárdalo fuera del móvil (en tu correo, Drive o WhatsApp) y podrás recuperarlo con «Restaurar una copia», también en otro móvil.</p></div>';
+  h+='<div class="glass card"><p style="margin:0">'+what+'</p></div><div class="stack">';
+  if(canShare) h+='<button class="btn main" id="bk-share">Enviar copia</button>';
+  if(!inFrame) h+='<button class="btn '+(canShare?"alt":"main")+'" id="bk-dl">Descargar copia</button>';
+  else h+='<p class="note">Aquí no se pueden descargar archivos. Copia el texto y guárdalo en una nota o un correo.</p><textarea class="out" readonly id="bk-text">'+esc(text)+'</textarea><button class="btn main" id="bk-copy">Copiar</button>';
+  h+='</div><div class="sheet-actions one"><button class="btn alt" id="bk-close">Cerrar</button></div>';
+  showSheet(h);
+  var done=function(){ S.lastBackup=Date.now(); save(); render(); closeSheet(); toast("Copia hecha. Guárdala en un sitio seguro."); };
+  if($("bk-share")) $("bk-share").onclick=function(){ navigator.share({files:[new File([text],name,{type:type})],title:name}).then(done,function(){}); };
+  if($("bk-dl")) $("bk-dl").onclick=function(){ download(new Blob([text],{type:type}),name); done(); };
+  if($("bk-copy")) $("bk-copy").onclick=function(){ var t=$("bk-text"); try{ navigator.clipboard.writeText(t.value).then(done,function(){ t.select(); try{ document.execCommand("copy"); done(); }catch(e){} }); }catch(e){ t.select(); try{ document.execCommand("copy"); done(); }catch(e2){} } };
+  $("bk-close").onclick=closeSheet;
+}
 function installed(){ try{ return matchMedia("(display-mode: standalone)").matches || navigator.standalone===true; }catch(e){ return false; } }
 function agoDays(t){ var d=Math.floor((startOfDay(Date.now())-startOfDay(t))/86400000); return d<=0?"hoy":d===1?"ayer":"hace "+d+" días"; }
 function backupDue(){ if(S.demo || !S.sessions.length) return false; var first=S.sessions[0].start, now=Date.now();
@@ -1109,7 +1137,7 @@ $("wipe").onclick=function(){
   showSheet('<h1 style="font-size:24px">¿Borrar todo?</h1><p class="sub">Se eliminan todas tus horas de este móvil. Si quieres conservarlas, haz antes una copia de seguridad.</p>'+
     '<button class="btn-s" id="w-copy">Hacer copia primero <span class="sub">JSON</span></button>'+
     '<div class="sheet-actions"><button class="btn alt" id="w-no">Cancelar</button><button class="btn main" id="w-yes" style="background:var(--neg);color:#fff;box-shadow:none">Borrar todo</button></div>');
-  $("w-copy").onclick=function(){ $("backup").onclick(); };
+  $("w-copy").onclick=function(){ openBackup(); };
   $("w-no").onclick=closeSheet;
   $("w-yes").onclick=function(){ var snap=JSON.stringify(S); S=defaults(); closeSheet(); commit(); toast("Datos borrados",snap,true); };
 };
