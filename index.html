@@ -822,7 +822,7 @@ function setTarget(i,min){
 }
 function renderAj(){
   $("bk-status").innerHTML = S.lastBackup ? "Última copia: <b>"+agoDays(S.lastBackup)+"</b>." : "<b>Aún no has hecho ninguna copia.</b> Si pierdes el móvil, pierdes tus horas.";
-  $("bk-status").classList.toggle("warn", !S.lastBackup || Date.now()-S.lastBackup>30*86400000);
+  $("bk-status").classList.toggle("warn", !S.demo && (!S.lastBackup || Date.now()-S.lastBackup>30*86400000));
   var inst=installed();
   $("install-note").innerHTML = inst ? "Tus datos se quedan solo en este móvil." :
     "<b>La app no está instalada.</b> Sin instalar, el navegador puede borrar tus datos si no la usas en un tiempo. Para instalarla: en iPhone, Safari › Compartir › «Añadir a pantalla de inicio»; en Android, Chrome › menú › «Instalar aplicación».";
@@ -1082,16 +1082,17 @@ function csv(from,to){
 function exportSheet(title,name,text,type,onDone){
   var canShare=false;
   try{ canShare=!inFrame && navigator.canShare && navigator.canShare({files:[new File([text],name,{type:type})]}); }catch(e){}
-  var h='<h1 style="font-size:24px">'+esc(title)+'</h1><p class="sub">'+(inFrame?"Copia el texto y pégalo donde quieras (un correo, una hoja de cálculo…).":"Descárgalo o envíalo por WhatsApp o correo.")+'</p>';
-  h+='<textarea class="out" readonly id="ex-text">'+esc(text.replace(/^﻿/,""))+'</textarea><div class="stack">';
-  if(canShare) h+='<button class="btn main" id="ex-share">Enviar…</button>';
-  if(!inFrame) h+='<button class="btn '+(canShare?"alt":"main")+'" id="ex-dl">Descargar '+esc(name)+'</button>';
-  h+='<button class="btn alt" id="ex-copy">Copiar</button></div><div class="sheet-actions one"><button class="btn alt" id="ex-close">Cerrar</button></div>';
+  var h='<div><h1 style="font-size:24px">'+esc(title)+'</h1><p class="sub">'+(inFrame?"Copia el texto y pégalo donde quieras (un correo, una hoja de cálculo…).":"Un archivo para abrir con Excel o Google Sheets. Descárgalo o envíalo por WhatsApp o correo.")+'</p></div>';
+  h+=(inFrame?'':'<div hidden>')+'<textarea class="out" readonly id="ex-text">'+esc(text.replace(/^﻿/,""))+'</textarea>'+(inFrame?'':'</div>')+'<div class="stack">';
+  if(canShare) h+='<button class="btn main" id="ex-share">Enviar archivo</button>';
+  if(!inFrame) h+='<button class="btn '+(canShare?"alt":"main")+'" id="ex-dl">Descargar archivo</button>';
+  else h+='<button class="btn main" id="ex-copy">Copiar</button>';
+  h+='</div><div class="sheet-actions one"><button class="btn alt" id="ex-close">Cerrar</button></div>';
   showSheet(h);
   var done=function(){ if(onDone) onDone(); };
   if($("ex-share")) $("ex-share").onclick=function(){ navigator.share({files:[new File([text],name,{type:type})],title:name}).then(done,function(){}); };
   if($("ex-dl")) $("ex-dl").onclick=function(){ download(new Blob([text],{type:type}),name); done(); };
-  $("ex-copy").onclick=function(){ var t=$("ex-text"), done=function(){ $("ex-copy").textContent="Copiado"; if(onDone) onDone(); }; try{ navigator.clipboard.writeText(t.value).then(done,function(){ t.select(); try{ document.execCommand("copy"); done(); }catch(e){} }); }catch(e){ t.select(); try{ document.execCommand("copy"); done(); }catch(e2){} } };
+  if($("ex-copy")) $("ex-copy").onclick=function(){ var t=$("ex-text"), done=function(){ $("ex-copy").textContent="Copiado"; if(onDone) onDone(); }; try{ navigator.clipboard.writeText(t.value).then(done,function(){ t.select(); try{ document.execCommand("copy"); done(); }catch(e){} }); }catch(e){ t.select(); try{ document.execCommand("copy"); done(); }catch(e2){} } };
   $("ex-close").onclick=closeSheet;
 }
 function download(blob,name){ try{ var u=URL.createObjectURL(blob), a=document.createElement("a"); a.href=u; a.download=name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(function(){ URL.revokeObjectURL(u); },3000); }catch(e){} }
