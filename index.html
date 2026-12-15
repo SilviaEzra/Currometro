@@ -175,6 +175,11 @@ button.row{width:100%;border:0;background:none;text-align:left}
 
 /* week chart */
 .nav2{display:flex;align-items:center;gap:8px}
+/* back to the present, only shown when browsing other months or weeks */
+.now-btn{height:40px;padding:0 14px;border-radius:99px;border:1px solid var(--line);background:var(--surface);font-weight:500;font-size:14px;flex:none}
+.now-btn[hidden]{display:none}
+.head > div:first-child{min-width:0}
+.head:has(.now-btn:not([hidden])) h1{font-size:24px;line-height:1.25}
 .icon-btn{width:40px;height:40px;border-radius:50%;border:1px solid var(--line);background:var(--surface);display:grid;place-items:center;flex:none}
 .icon-btn:disabled{opacity:.35}
 .icon-btn svg{width:18px;height:18px}
@@ -346,6 +351,7 @@ body.has-toast main{padding-bottom:110px}
     <div class="head">
       <div><h1 id="cal-title">Noviembre</h1><p class="sub" id="cal-sub"></p></div>
       <div class="nav2">
+        <button class="now-btn" id="cal-now" hidden>Hoy</button>
         <button class="icon-btn" id="cal-prev" aria-label="Mes anterior"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button>
         <button class="icon-btn" id="cal-next" aria-label="Mes siguiente"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></button>
       </div>
@@ -361,6 +367,7 @@ body.has-toast main{padding-bottom:110px}
     <div class="head">
       <div><h1 id="wk-title">Esta semana</h1><p class="sub" id="wk-range"></p></div>
       <div class="nav2">
+        <button class="now-btn" id="wk-now" hidden>Hoy</button>
         <button class="icon-btn" id="wk-prev" aria-label="Semana anterior"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button>
         <button class="icon-btn" id="wk-next" aria-label="Semana siguiente"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></button>
       </div>
@@ -585,8 +592,8 @@ function renderHoy(){
   ["ring-k","ring-h"].forEach(function(id){ var c=$(id); c.setAttribute("cx",kx); c.setAttribute("cy",ky); c.style.visibility = pct>0 ? "visible" : "hidden"; });
   $("ring-h").classList.toggle("live", st==="work");
   $("ring-t").textContent=hm(w);
-  var lastE=ss.length?ss[ss.length-1]:null;
-  $("ring-sub").textContent = st==="pause" && lastE ? "en pausa · "+dur(now-lastE.end) : !tg ? (w ? "todo cuenta como exceso" : "día libre") : w>=tg ? signed(w-tg)+" por encima" : "faltan "+hm(tg-w);
+  // the pause is already shown in the status pill; the ring keeps saying what's left
+  $("ring-sub").textContent = !tg ? (w ? "todo cuenta como exceso" : "día libre") : w>=tg ? signed(w-tg)+" por encima" : "faltan "+hm(tg-w);
   $("hero-goal").textContent = tg ? "Jornada de "+dur(tg) : "Sin jornada";
   var lastS=ss[ss.length-1], right="";
   if(st==="work" && tg && w<tg) right="Salida aprox. <b>"+clock(now+tg-w)+"</b>";
@@ -626,6 +633,7 @@ function renderCal(){
   for(var d=ms; d<me; d=addDays(d,1)){ var kk=dayKey(d); mt+=dayWorked(kk,now); if(daySessions(kk).length) worked++; }
   $("cal-sub").textContent=hm(mt)+" h en "+worked+(worked===1?" día":" días")+(miss.length?" · "+miss.length+" sin apuntar":"");
   $("cal-next").disabled = ms>=monthStart(addDays(now,92));
+  $("cal-now").hidden = ms===monthStart(now);
   var h="";
   ["L","M","X","J","V","S","D"].forEach(function(x){ h+='<div class="dow">'+x+'</div>'; });
   var lead=(d0.getDay()+6)%7; for(var b=0;b<lead;b++) h+='<div class="cell blank"></div>';
@@ -652,6 +660,7 @@ function renderRes(){
   var a=new Date(ws), b=new Date(addDays(ws,6));
   $("wk-range").textContent=a.getDate()+(a.getMonth()!==b.getMonth()?" "+MONTHS[a.getMonth()].slice(0,3):"")+" – "+b.getDate()+" "+MONTHS[b.getMonth()]+" "+b.getFullYear();
   $("wk-next").disabled = wkOffset>=0;
+  $("wk-now").hidden = wkOffset===0;
   var vals=[], goals=[], tot=0, goal=0;
   for(var i=0;i<7;i++){ var d=addDays(ws,i), v=dayWorked(dayKey(d),now); vals.push(v); goals.push(target(d)); tot+=v; goal+=target(d); }
   var max=Math.max.apply(null, vals.concat(goals).concat([3600000]))*1.1;
@@ -675,7 +684,7 @@ function renderRes(){
     '<div class="big-owed"><b class="num">'+hm(ow)+'</b><span style="color:var(--hero-muted)">'+(ow?"h te deben":"h pendientes")+'</span></div>'+
     '<div class="hbar'+(near?" warn":"")+'" role="img" aria-label="'+hm(yx)+' de 80 h este año"><span style="width:'+Math.min(100,yx/(80*3600000)*100).toFixed(1)+'%"></span></div>'+
     '<div class="hcap"><span'+(near?' class="warn"':'')+'>'+hm(yx)+' de 80 h este año</span><button class="go" id="extras-go" style="background:var(--accent);color:#0D0D0D">Gestionar<i style="background:#0D0D0D;color:var(--accent)">'+ARROW+'</i></button></div>';
-  $("extras-go").onclick=openExtras;
+  $("extras-go").onclick=openExtrasFresh;
 
   // month
   var ref=new Date(addDays(ws,3)), mS=new Date(ref.getFullYear(),ref.getMonth(),1).getTime(), mE=new Date(ref.getFullYear(),ref.getMonth()+1,1).getTime();
@@ -874,6 +883,8 @@ function drawEditor(ed){
 }
 
 /* extras manager */
+var xAll=false;
+function openExtrasFresh(){ xAll=false; openExtras(); }
 function openExtras(){
   var keys=Object.keys(S.extras).sort().reverse(), h='<div><h1 style="font-size:24px">Horas extra</h1><p class="sub">Apunta cuáles te han pagado o compensado. Las pendientes son las que te deben.</p></div>';
   var ow=owed();
@@ -893,11 +904,15 @@ function openExtras(){
   for(var d=addDays(today,-60); d<=today; d=addDays(d,1)){ var k=dayKey(d); if(!S.extras[k] && excess(k)>=15*60000) cand.push(k); }
   if(cand.length){
     h+='<div class="stack" style="gap:8px"><h2>Por encima de tu jornada, sin clasificar</h2><div class="glass flush">';
-    cand.reverse().forEach(function(k){ h+='<div class="row"><div class="t num"><strong>'+shortDate(fromKey(k))+'</strong><span>'+signed(excess(k))+' sobre la jornada</span></div><button class="go" data-mark="'+k+'">Es extra<i>'+ARROW+'</i></button></div>'; });
-    h+='</div></div>';
+    // the three most recent first; the rest on request, so the list never becomes a wall of buttons
+    cand.reverse().slice(0, xAll ? cand.length : 3).forEach(function(k){ h+='<div class="row"><div class="t num"><strong>'+shortDate(fromKey(k))+'</strong><span>'+signed(excess(k))+' sobre la jornada</span></div><button class="go" data-mark="'+k+'">Es extra<i>'+ARROW+'</i></button></div>'; });
+    h+='</div>';
+    if(!xAll && cand.length>3) h+='<button class="btn-s" id="x-all" style="justify-content:center">Ver todos ('+cand.length+')</button>';
+    h+='</div>';
   }
   h+='<button class="link" id="x-close" style="align-self:center">Cerrar</button>';
   var keep=$("sheet").scrollTop; showSheet(h); $("sheet").scrollTop=keep; sheetRefresh=openExtras;
+  if($("x-all")) $("x-all").onclick=function(){ xAll=true; openExtras(); };
   $("sheet").querySelectorAll("[data-s]").forEach(function(b){ b.onclick=function(){ var k=b.dataset.k; if(S.extras[k].status===b.dataset.s) return; var snap=JSON.stringify(S); S.extras[k].status=b.dataset.s; save(); render(); openExtras(); toast("Guardado",snap); }; });
   $("sheet").querySelectorAll("[data-rm]").forEach(function(b){ b.onclick=function(){ var snap=JSON.stringify(S); delete S.extras[b.dataset.k]; save(); render(); openExtras(); toast("Quitada",snap); }; });
   $("sheet").querySelectorAll("[data-mark]").forEach(function(b){ b.onclick=function(){ var k=b.dataset.mark, snap=JSON.stringify(S); S.extras[k]={min:Math.round(excess(k)/60000),status:"pendiente"}; save(); render(); openExtras(); toast("Guardado",snap); }; });
@@ -1183,11 +1198,13 @@ function go(v){
 }
 document.querySelectorAll("nav.tabs button").forEach(function(b){ b.onclick=function(){ if(b.dataset.v==="res") wkOffset=0; if(b.dataset.v==="cal") calMonth=monthStart(Date.now()); go(b.dataset.v); }; });
 $("wk-prev").onclick=function(){ wkOffset--; renderRes(); };
+$("wk-now").onclick=function(){ wkOffset=0; renderRes(); $("wk-prev").focus(); };
+$("cal-now").onclick=function(){ calMonth=monthStart(Date.now()); renderCal(); $("cal-prev").focus(); };
 $("wk-next").onclick=function(){ if(wkOffset<0){ wkOffset++; renderRes(); } };
 $("cal-prev").onclick=function(){ var d=new Date(calMonth); calMonth=new Date(d.getFullYear(),d.getMonth()-1,1).getTime(); renderCal(); };
 $("cal-next").onclick=function(){ var d=new Date(calMonth); calMonth=new Date(d.getFullYear(),d.getMonth()+1,1).getTime(); renderCal(); };
 $("tile-week").onclick=function(){ wkOffset=0; go("res"); };
-$("tile-extra").onclick=openExtras;
+$("tile-extra").onclick=openExtrasFresh;
 $("edit-today").onclick=function(){ openEditor(dayKey(Date.now())); };
 $("hero-today").onclick=function(){ openEditor(dayKey(Date.now())); };
 $("hero-today").onkeydown=function(e){ if(e.key==="Enter"||e.key===" "){ e.preventDefault(); openEditor(dayKey(Date.now())); } };
