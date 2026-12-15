@@ -18,6 +18,7 @@ Lema: «Que no te cuelen ni una». Primera usuaria: una trabajadora del sector v
 - `extras[YYYY-MM-DD] = {min, status}`: horas extra marcadas por el usuario; estados pendiente, pagada o compensada.
 - `trips[YYYY-MM-DD] = {km, dieta}`: `dieta` null = automática según `dieta.kmMin`; true/false = forzada.
 - `dieta = {on, importe, kmMin, eurKm}`: módulo opcional de dietas y kilómetros (12 € por dieta por defecto).
+- `profile = {name}`: nombre opcional del trabajador; sale en el PDF.
 - `notes`, `demo` (datos de ejemplo hasta que se pulsa «Empezar de cero»).
 
 ## Reglas de cálculo
@@ -25,6 +26,7 @@ Lema: «Que no te cuelen ni una». Primera usuaria: una trabajadora del sector v
 - Un día laborable pasado sin tramos y sin tipo especial cuenta como «sin apuntar».
 - Superar la jornada es **exceso**, no hora extra. Solo es hora extra lo que el usuario marca como tal.
 - Límite legal de 80 h extra al año (art. 35 del Estatuto de los Trabajadores), sin contar las compensadas con descanso.
+- Exportación principal: **PDF de un mes** (por defecto el mes anterior, el de la nómina), generado en la propia app sin librerías (`monthPdf`): tabla día a día, totales, resumen, explicación exceso/hora extra y zona de firmas. Se comparte con el menú del móvil o se descarga.
 - Exportación CSV con `;` y coma decimal (para Excel en español), con resumen al final.
 
 ## Diseño (decidido con Silvia, diseñadora)

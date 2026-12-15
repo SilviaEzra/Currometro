@@ -253,6 +253,7 @@ nav.tabs button[aria-current="page"] .ic{background:var(--hero);color:var(--acce
 /* sheet */
 .scrim{position:fixed;inset:0;background:rgba(10,10,8,.48);display:flex;align-items:flex-end;justify-content:center;z-index:20;animation:fade .18s ease}
 .scrim[hidden]{display:none}
+.sheet:focus{outline:none}
 .sheet{background:var(--bg);width:100%;max-width:560px;max-height:92%;overflow-y:auto;border-radius:26px 26px 0 0;
   padding:22px max(var(--gut), env(safe-area-inset-right)) calc(20px + env(safe-area-inset-bottom)) max(var(--gut), env(safe-area-inset-left));
   display:flex;flex-direction:column;gap:16px;animation:up .22s ease}
@@ -398,10 +399,11 @@ body.has-toast main{padding-bottom:110px}
     </div>
     <div class="glass card stack">
       <h2>Exportar y copias</h2>
-      <button class="btn-s" id="exp-month">Exportar este mes <span class="sub">CSV</span></button>
+      <label class="field" for="p-name">Tu nombre (sale en el PDF)<input id="p-name" type="text" autocomplete="name" maxlength="80" placeholder="Opcional"></label>
+      <button class="btn-s" id="exp-month">Exportar un mes <span class="sub">PDF</span></button>
       <button class="btn-s" id="exp-all">Exportar todo <span class="sub">CSV</span></button>
       <button class="btn-s" id="backup">Hacer copia de seguridad <span class="sub">JSON</span></button>
-      <label class="btn-s" for="restore-file" style="cursor:pointer">Restaurar una copia <span class="sub">JSON</span></label>
+      <button class="btn-s" id="restore">Restaurar una copia <span class="sub">JSON</span></button>
       <input type="file" id="restore-file" accept="application/json,.json" hidden>
     </div>
     <p class="note" style="padding:0 4px">Tus datos se quedan solo en este móvil. Para instalar la app: en iPhone, Safari › Compartir › «Añadir a pantalla de inicio»; en Android, Chrome › menú › «Instalar aplicación».</p>
@@ -417,7 +419,7 @@ body.has-toast main{padding-bottom:110px}
   <button data-v="aj"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2.2"/><circle cx="10" cy="17" r="2.2"/></svg></span>Ajustes</button>
 </nav>
 
-<div class="scrim" id="scrim" hidden><div class="sheet" id="sheet" role="dialog" aria-modal="true"></div></div>
+<div class="scrim" id="scrim" hidden><div class="sheet" id="sheet" role="dialog" aria-modal="true" tabindex="-1"></div></div>
 <div class="toast" id="toast" hidden role="status"><span id="toast-msg"></span><button id="toast-undo">Deshacer</button></div>
 
 <script>
@@ -458,11 +460,12 @@ var ARROW='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-wid
 
 /* ---------- state ---------- */
 function defaults(){ return {v:2, sessions:[], paused:false, notes:{}, targets:[0,480,480,480,480,480,0], demo:false,
-  trips:{}, dieta:{on:true, importe:12, kmMin:1, eurKm:0}, days:{}, extras:{}}; }
+  trips:{}, dieta:{on:true, importe:12, kmMin:1, eurKm:0}, days:{}, extras:{}, profile:{name:""}}; }
 function normalize(o){
   var s=Object.assign(defaults(),o);
   s.dieta=Object.assign(defaults().dieta,o.dieta||{});
   s.trips=s.trips||{}; s.days=s.days||{}; s.extras=s.extras||{}; s.notes=s.notes||{};
+  s.profile=Object.assign({name:""},o.profile||{});
   return s;
 }
 function load(){
@@ -698,12 +701,46 @@ function renderAj(){
   $("mod-dieta").checked=!!S.dieta.on; $("dieta-cfg").hidden=!S.dieta.on;
   $("mod-dieta").onchange=function(e){ S.dieta.on=e.target.checked; commit(); };
   $("d-imp").value=S.dieta.importe; $("d-km").value=S.dieta.kmMin; $("d-ekm").value=S.dieta.eurKm;
+  if(document.activeElement!==$("p-name")) $("p-name").value=S.profile.name||"";
+  $("p-name").onchange=function(e){ S.profile.name=e.target.value.trim().slice(0,80); commit(); };
   [["d-imp","importe"],["d-km","kmMin"],["d-ekm","eurKm"]].forEach(function(p){ $(p[0]).onchange=function(e){ var v=parseFloat(String(e.target.value).replace(",",".")); S.dieta[p[1]]=isNaN(v)||v<0?0:v; commit(); }; });
 }
 
 /* ---------- sheet ---------- */
-function showSheet(html){ sheetGuard=null; sheetRefresh=null; $("sheet").innerHTML=html; $("scrim").hidden=false; }
-function closeSheet(){ sheetGuard=null; sheetRefresh=null; $("scrim").hidden=true; $("sheet").innerHTML=""; }
+/* Sheets behave as real dialogs: titled by their heading, focus moves in and stays in,
+   the page behind is inert, and focus returns to what opened the sheet. Sheets are
+   redrawn on every change, so focus is kept by matching the element's id or data-* attributes. */
+var sheetOpener=null;
+function focusKey(el){
+  if(!el || el===document.body || !el.tagName) return null;
+  if(el.id) return "#"+el.id;
+  var sel=el.tagName.toLowerCase(), ds=el.dataset||{}, n=0;
+  Object.keys(ds).forEach(function(k){ sel+='[data-'+k.replace(/[A-Z]/g,function(c){ return "-"+c.toLowerCase(); })+'="'+String(ds[k]).replace(/"/g,'\\"')+'"]'; n++; });
+  return n ? sel : null;
+}
+function refocus(root,key){ try{ var el=key && root.querySelector(key); if(el){ el.focus({preventScroll:true}); return true; } }catch(e){} return false; }
+function showSheet(html){
+  var sh=$("sheet"), wasOpen=!$("scrim").hidden, key=wasOpen && sh.contains(document.activeElement) ? focusKey(document.activeElement) : null;
+  if(!wasOpen) sheetOpener=focusKey(document.activeElement);
+  sheetGuard=null; sheetRefresh=null; sh.innerHTML=html; $("scrim").hidden=false;
+  var h=sh.querySelector("h1"); if(h){ h.id="sheet-title"; sh.setAttribute("aria-labelledby","sheet-title"); } else sh.removeAttribute("aria-labelledby");
+  $("main").inert=true; document.querySelector("nav.tabs").inert=true;
+  if(!refocus(sh,key)) sh.focus({preventScroll:true});
+}
+function closeSheet(){
+  sheetGuard=null; sheetRefresh=null; $("scrim").hidden=true; $("sheet").innerHTML="";
+  $("main").inert=false; document.querySelector("nav.tabs").inert=false;
+  // after the caller's re-render (save → closeSheet → commit), so the opener exists again
+  var k=sheetOpener; sheetOpener=null; setTimeout(function(){ refocus(document,k); },0);
+}
+$("sheet").addEventListener("keydown",function(e){
+  if(e.key!=="Tab") return;
+  var f=[].filter.call($("sheet").querySelectorAll('button,input,select,textarea,[tabindex]:not([tabindex="-1"])'),function(el){ return !el.disabled && el.offsetParent!==null; });
+  if(!f.length){ e.preventDefault(); return; }
+  var first=f[0], last=f[f.length-1], a=document.activeElement;
+  if(e.shiftKey && (a===first || a===$("sheet"))){ e.preventDefault(); last.focus(); }
+  else if(!e.shiftKey && a===last){ e.preventDefault(); first.focus(); }
+});
 /* A stray tap outside the sheet or Escape asks first if there are unsaved changes. */
 function requestClose(){ if(sheetGuard && sheetGuard()) return; closeSheet(); }
 $("scrim").addEventListener("click",function(e){ if(e.target===$("scrim")) requestClose(); });
@@ -899,13 +936,15 @@ function exportSheet(title,name,text,type){
   h+='<button class="btn alt" id="ex-copy">Copiar</button><button class="link" id="ex-close" style="align-self:center">Cerrar</button></div>';
   showSheet(h);
   if($("ex-share")) $("ex-share").onclick=function(){ navigator.share({files:[new File([text],name,{type:type})],title:name}).catch(function(){}); };
-  if($("ex-dl")) $("ex-dl").onclick=function(){ try{ var u=URL.createObjectURL(new Blob([text],{type:type})), a=document.createElement("a"); a.href=u; a.download=name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(function(){ URL.revokeObjectURL(u); },3000); }catch(e){} };
+  if($("ex-dl")) $("ex-dl").onclick=function(){ download(new Blob([text],{type:type}),name); };
   $("ex-copy").onclick=function(){ var t=$("ex-text"), done=function(){ $("ex-copy").textContent="Copiado"; }; try{ navigator.clipboard.writeText(t.value).then(done,function(){ t.select(); try{ document.execCommand("copy"); done(); }catch(e){} }); }catch(e){ t.select(); try{ document.execCommand("copy"); done(); }catch(e2){} } };
   $("ex-close").onclick=closeSheet;
 }
-$("exp-month").onclick=function(){ var d=new Date(); exportSheet("Horas de "+MONTHS[d.getMonth()],"currometro-"+d.getFullYear()+"-"+pad(d.getMonth()+1)+".csv",csv(monthStart(d),monthEnd(d)),"text/csv"); };
+function download(blob,name){ try{ var u=URL.createObjectURL(blob), a=document.createElement("a"); a.href=u; a.download=name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(function(){ URL.revokeObjectURL(u); },3000); }catch(e){} }
+$("exp-month").onclick=function(){ openMonthExport(); };
 $("exp-all").onclick=function(){ exportSheet("Todas tus horas","currometro-todo.csv",csv(-Infinity,Infinity),"text/csv"); };
 $("backup").onclick=function(){ exportSheet("Copia de seguridad","currometro-copia-"+dayKey(Date.now())+".json",JSON.stringify(S),"application/json"); };
+$("restore").onclick=function(){ $("restore-file").click(); };
 $("restore-file").onchange=function(e){
   var f=e.target.files[0]; if(!f) return; var rd=new FileReader();
   rd.onload=function(){
@@ -928,6 +967,211 @@ $("wipe").onclick=function(){
   $("w-no").onclick=closeSheet;
   $("w-yes").onclick=function(){ var snap=JSON.stringify(S); S=defaults(); closeSheet(); commit(); toast("Datos borrados",snap,true); };
 };
+
+/* ---------- PDF ----------
+   A small PDF writer, no libraries, so it works offline. Standard Helvetica fonts with
+   WinAnsi encoding (covers Spanish accents and €); the file is ASCII with octal escapes. */
+var PDF_W=595.28, PDF_H=841.89;
+var AFM={ // Helvetica / Helvetica-Bold advance widths for characters 32..126
+  1:"278,278,355,556,556,889,667,191,333,333,389,584,278,333,278,278,556,556,556,556,556,556,556,556,556,556,278,278,584,584,584,556,1015,667,667,722,722,667,611,778,722,278,500,667,556,833,722,778,667,778,722,667,611,722,667,944,667,667,611,278,278,278,469,556,333,556,556,500,556,556,278,556,556,222,222,500,222,833,556,556,556,556,333,500,278,556,500,722,500,500,500,334,260,334,584".split(",").map(Number),
+  2:"278,333,474,556,556,889,722,238,333,333,389,584,278,333,278,278,556,556,556,556,556,556,556,556,556,556,333,333,584,584,584,611,975,722,722,722,722,667,611,778,722,278,556,722,611,833,722,778,667,778,722,667,611,722,667,944,667,667,611,333,278,333,584,556,333,556,611,556,611,556,333,611,611,278,278,556,278,889,611,611,611,611,389,556,333,611,556,778,556,556,500,389,280,389,584".split(",").map(Number)
+};
+var CP1252={0x20AC:128,0x2026:133,0x2018:145,0x2019:146,0x201C:147,0x201D:148,0x2013:150,0x2014:151,0x2212:45};
+function pdfEnc(s){
+  var out=""; s=String(s);
+  for(var i=0;i<s.length;i++){
+    var c=s.charCodeAt(i), b=c<128||(c>=160&&c<256) ? c : (CP1252[c]||63);
+    if(b===40||b===41||b===92) out+="\\"+String.fromCharCode(b);
+    else if(b<32||b>126) out+="\\"+("00"+b.toString(8)).slice(-3);
+    else out+=String.fromCharCode(b);
+  }
+  return out;
+}
+function pdfW(s,f,size){
+  var t=AFM[f===2?2:1], p=String(s).normalize("NFD").replace(/[̀-ͯ]/g,""), w=0;
+  for(var i=0;i<p.length;i++){ var c=p.charCodeAt(i); w+= c>=32&&c<=126 ? t[c-32] : 556; }
+  return w*size/1000;
+}
+function pdfFit(s,w,f,size){ s=String(s); if(pdfW(s,f,size)<=w) return s; while(s.length>1 && pdfW(s+"…",f,size)>w) s=s.slice(0,-1); return s+"…"; }
+function pdfWrap(s,w,f,size,sep){
+  sep=sep||" "; var lines=[], cur="";
+  String(s).split(sep).forEach(function(p){ var add=cur?cur+sep+p:p; if(cur && pdfW(add,f,size)>w){ lines.push(cur); cur=p; } else cur=add; });
+  if(cur) lines.push(cur);
+  return lines.map(function(l){ return pdfFit(l,w,f,size); });
+}
+function PdfDoc(){
+  var P=[], cur=0;
+  function add(s){ P[cur]+=s; }
+  function n(v){ return String(Math.round(v*100)/100); }
+  function rgb(c){ c=c||[0,0,0]; return n(c[0])+" "+n(c[1])+" "+n(c[2])+" rg "; }
+  return {
+    pages:P,
+    newPage:function(){ P.push(""); cur=P.length-1; },
+    go:function(i){ cur=i; },
+    // y is the text baseline, measured from the top of the page
+    text:function(x,y,s,o){ o=o||{}; var f=o.f||1, sz=o.size||9; s=String(s); if(o.w) s=pdfFit(s,o.w,f,sz); if(o.right) x-=pdfW(s,f,sz);
+      add("BT /F"+f+" "+sz+" Tf "+rgb(o.color)+n(x)+" "+n(PDF_H-y)+" Td ("+pdfEnc(s)+") Tj ET\n"); },
+    line:function(x1,y1,x2,y2,wd,g){ add(n(g||0)+" G "+n(wd||0.5)+" w "+n(x1)+" "+n(PDF_H-y1)+" m "+n(x2)+" "+n(PDF_H-y2)+" l S\n"); },
+    rect:function(x,y,w,h,g){ add(n(g)+" g "+n(x)+" "+n(PDF_H-y-h)+" "+n(w)+" "+n(h)+" re f\n"); },
+    bytes:function(title,when){
+      var objs=["<< /Type /Catalog /Pages 2 0 R >>", "",
+        "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>",
+        "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>",
+        "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Oblique /Encoding /WinAnsiEncoding >>"], kids=[];
+      P.forEach(function(c){
+        var pn=objs.length+1; kids.push(pn+" 0 R");
+        objs.push("<< /Type /Page /Parent 2 0 R /MediaBox [0 0 "+PDF_W+" "+PDF_H+"] /Resources << /Font << /F1 3 0 R /F2 4 0 R /F3 5 0 R >> >> /Contents "+(pn+1)+" 0 R >>");
+        objs.push("<< /Length "+c.length+" >>\nstream\n"+c+"\nendstream");
+      });
+      objs[1]="<< /Type /Pages /Kids ["+kids.join(" ")+"] /Count "+P.length+" >>";
+      var d=new Date(when), st=d.getFullYear()+pad(d.getMonth()+1)+pad(d.getDate())+pad(d.getHours())+pad(d.getMinutes())+pad(d.getSeconds());
+      objs.push("<< /Title ("+pdfEnc(title)+") /Producer ("+pdfEnc("Currómetro")+") /CreationDate (D:"+st+") >>");
+      var out="%PDF-1.4\n%âãÏÓ\n", offs=[];
+      objs.forEach(function(o,i){ offs.push(out.length); out+=(i+1)+" 0 obj\n"+o+"\nendobj\n"; });
+      var xr=out.length;
+      out+="xref\n0 "+(objs.length+1)+"\n0000000000 65535 f \n"+offs.map(function(o){ return ("0000000000"+o).slice(-10)+" 00000 n \n"; }).join("")+
+        "trailer\n<< /Size "+(objs.length+1)+" /Root 1 0 R /Info "+objs.length+" 0 R >>\nstartxref\n"+xr+"\n%%EOF\n";
+      var b=new Uint8Array(out.length); for(var i=0;i<out.length;i++) b[i]=out.charCodeAt(i)&255;
+      return b;
+    }
+  };
+}
+
+/* Monthly report: header, one row per day, totals, summary and signatures. */
+function monthPdf(ms){
+  var now=Date.now(), me=monthEnd(ms), d0=new Date(ms), mName=MONTHS[d0.getMonth()], yr=d0.getFullYear(), title=cap(mName)+" "+yr;
+  var today=startOfDay(now), isCur=ms===monthStart(now), last=Math.min(addDays(me,-1),today), name=(S.profile&&S.profile.name)||"";
+  var doc=PdfDoc(), M=40, R=PDF_W-M, BOT=PDF_H-56, FS=8.5, LH=11, PAD=4, y=0, zebra=false;
+  var GRAY=[.42,.41,.39], RED=[.66,.2,.15];
+  var cols=[{t:"Día",w:46},{t:"Tramos",w:146},{t:"Horas",w:40,r:1},{t:"Jornada",w:46,r:1},{t:"Exceso",w:42,r:1},{t:"Hora extra",w:0,gap:10}];
+  if(S.dieta.on){ cols.push({t:"Km",w:34,r:1}); cols.push({t:"Dieta",w:44,r:1}); }
+  cols[5].w=(R-M)-cols.reduce(function(a,c){ return a+c.w; },0);
+  var cx=M; cols.forEach(function(c){ c.x=cx; cx+=c.w; });
+  function at(c){ return c.r ? c.x+c.w-PAD : c.x+PAD+(c.gap||0); }
+  function cell(i,base,s,o){ o=o||{}; var c=cols[i]; doc.text(at(c),base,s,{f:o.f||1,size:FS,right:c.r,color:o.color,w:c.w-2*PAD-(c.gap||0)}); }
+  function head(){ doc.rect(M,y,R-M,16,0.92); cols.forEach(function(c){ doc.text(at(c),y+11,c.t,{f:2,size:7.5,right:c.r}); }); y+=18; zebra=false; }
+  function ensure(h,withHead){
+    if(y+h<=BOT) return;
+    doc.newPage(); y=M; doc.text(M,y+8,"Registro de jornada · "+title+(name?" · "+name:""),{size:8,color:GRAY}); y+=20;
+    if(withHead) head();
+  }
+
+  // header
+  doc.newPage(); y=M;
+  doc.text(M,y+20,"Registro de jornada",{f:2,size:20}); doc.text(R,y+20,"Currómetro",{f:2,size:10,right:true,color:GRAY});
+  y+=44; doc.text(M,y,title,{size:13}); y+=20;
+  var weekly=S.targets.reduce(function(a,b){ return a+b; },0)*60000;
+  if(name){ doc.text(M,y,"Trabajador/a: "+name,{size:9.5}); y+=14; }
+  doc.text(M,y,"Periodo: del 1 al "+new Date(last).getDate()+" de "+mName+" de "+yr+(isCur?" (mes en curso, hasta hoy)":""),{size:9.5}); y+=14;
+  doc.text(M,y,"Jornada semanal prevista: "+dur(weekly),{size:9.5}); y+=12;
+  doc.line(M,y,R,y,0.8,0); y+=10;
+  head();
+
+  // one row per day
+  var T={w:0,tg:0,ex:0,x:0,km:0,die:0};
+  for(var t=ms; t<=last; t=addDays(t,1)){
+    var k=dayKey(t), ss=daySessions(k), ty=dayType(k), tg=target(t), w=dayWorked(k,now), x=S.extras[k], lines, lc=null;
+    if(ss.length){
+      lines=pdfWrap(ss.map(function(s){ return clock(s.start)+"–"+(s.end==null?"en curso":clock(s.end)); }).join(", "),cols[1].w-2*PAD,1,FS,", ");
+      if(ty!=="normal") lines.unshift(TYPES[ty]);
+    } else if(ty!=="normal") lines=[TYPES[ty]];
+    else if(isMissing(k)){ lines=["Sin apuntar"]; lc=RED; }
+    else { lines=["—"]; lc=GRAY; }
+    var notes=S.notes[k] ? pdfWrap("Nota: "+S.notes[k],(R-M)-cols[0].w-2*PAD,3,7.5) : [];
+    var h=lines.length*LH+6+notes.length*10;
+    ensure(h,true);
+    if(zebra) doc.rect(M,y,R-M,h,0.965); zebra=!zebra;
+    var base=y+3+FS, ex=ss.length?excess(k):0;
+    cell(0,base,cap(DOWL[new Date(t).getDay()])+" "+new Date(t).getDate());
+    lines.forEach(function(l,i){ doc.text(at(cols[1]),base+i*LH,l,{size:FS,color:i===0?lc:null,w:cols[1].w-2*PAD}); });
+    if(w) cell(2,base,hm(w));
+    if(tg) cell(3,base,hm(tg));
+    if(ex>=60000) cell(4,base,hm(ex));
+    if(x) cell(5,base,hm(x.min*60000)+" · "+XST[x.status]);
+    if(S.dieta.on){ if(kmDay(k)) cell(6,base,num(kmDay(k))); if(dietaDay(k)) cell(7,base,e2(S.dieta.importe)+" €"); }
+    notes.forEach(function(l,i){ doc.text(cols[1].x+PAD,y+lines.length*LH+11+i*10,l,{f:3,size:7.5,color:GRAY}); });
+    y+=h;
+    T.w+=w; T.tg+=tg; if(ex>=60000) T.ex+=ex; if(x) T.x+=x.min*60000;
+    if(S.dieta.on){ T.km+=kmDay(k); if(dietaDay(k)) T.die+=S.dieta.importe; }
+  }
+  // totals
+  ensure(20,true);
+  doc.line(M,y,R,y,0.8,0); var tb=y+12;
+  cell(0,tb,"Total",{f:2}); cell(2,tb,hm(T.w),{f:2}); cell(3,tb,hm(T.tg),{f:2}); if(T.ex) cell(4,tb,hm(T.ex),{f:2}); if(T.x) cell(5,tb,hm(T.x),{f:2});
+  if(S.dieta.on){ if(T.km) cell(6,tb,num(T.km),{f:2}); if(T.die) cell(7,tb,e2(T.die)+" €",{f:2}); }
+  y+=24;
+
+  // summary
+  var inM=function(k){ var tt=fromKey(k); return tt>=ms && tt<me; }, endKey=dayKey(me);
+  var xs=function(st){ return extrasSum(function(k,x){ return inM(k) && x.status===st; }); };
+  var rows=[
+    ["Horas trabajadas", hm(T.w)+" h"],
+    ["Jornada prevista", hm(T.tg)+" h"],
+    ["Saldo"+(isCur?" (hasta ayer)":""), signed(balance(ms,me))+" h"],
+    ["Días sin apuntar", String(missingIn(ms,me).length)],
+    ["Horas extra del mes", hm(T.x)+" h (pendientes "+hm(xs("pendiente"))+" · pagadas "+hm(xs("pagada"))+" · compensadas "+hm(xs("compensada"))+")"],
+    ["Horas extra en "+yr+" (sin compensadas)", hm(extrasSum(function(k,x){ return k.slice(0,4)===String(yr) && k<endKey && x.status!=="compensada"; }))+" de 80 h"]
+  ];
+  if(S.dieta.on){
+    var tr=rangeTrips(ms,me);
+    rows.push(["Kilómetros", num(tr.km)+" km"]);
+    rows.push(["Dietas", tr.n+" × "+e2(S.dieta.importe)+" € = "+e2(tr.dietas)+" €"]);
+    if(S.dieta.eurKm>0) rows.push(["Kilometraje", e2(tr.kmEur)+" €"]);
+  }
+  var legend=pdfWrap("Exceso: tiempo trabajado por encima de la jornada prevista. Hora extra: solo la que se ha marcado como tal; el exceso no se cuenta como hora extra.",R-M,3,7.5);
+  ensure(26+rows.length*15+legend.length*10+12,false);
+  doc.text(M,y+10,"Resumen del mes",{f:2,size:11}); y+=26;
+  rows.forEach(function(r){ doc.text(M,y,r[0],{size:9.5,color:GRAY}); doc.text(M+190,y,r[1],{f:2,size:9.5,w:R-M-190}); y+=15; });
+  y+=4; legend.forEach(function(l){ doc.text(M,y,l,{f:3,size:7.5,color:GRAY}); y+=10; });
+
+  // signatures
+  ensure(96,false);
+  y+=56; var SW=220;
+  doc.line(M,y,M+SW,y,0.6,0); doc.line(R-SW,y,R,y,0.6,0); y+=13;
+  doc.text(M,y,"Firma del trabajador/a",{size:8.5,color:GRAY}); doc.text(R-SW,y,"Recibido por la empresa (firma y sello)",{size:8.5,color:GRAY}); y+=13;
+  if(name) doc.text(M,y,name,{size:8.5,w:SW}); doc.text(R-SW,y,"Fecha:",{size:8.5,color:GRAY});
+
+  // footer on every page
+  var nd=new Date(now), stamp=pad(nd.getDate())+"/"+pad(nd.getMonth()+1)+"/"+nd.getFullYear()+" a las "+clock(now);
+  doc.pages.forEach(function(p,i){
+    doc.go(i);
+    doc.line(M,PDF_H-40,R,PDF_H-40,0.4,0.75);
+    doc.text(M,PDF_H-28,"Generado con Currómetro el "+stamp,{size:7.5,color:GRAY});
+    doc.text(R,PDF_H-28,"Página "+(i+1)+" de "+doc.pages.length,{size:7.5,color:GRAY,right:true});
+  });
+  return doc.bytes("Registro de jornada · "+title+(name?" · "+name:""),now);
+}
+
+/* Export sheet: previous month by default (the payslip that just arrived), arrows to change it. */
+var expMonth=null;
+function openMonthExport(m){
+  if(m!=null) expMonth=m; else { var d=new Date(); expMonth=new Date(d.getFullYear(),d.getMonth()-1,1).getTime(); }
+  var d0=new Date(expMonth), cur=monthStart(Date.now()), me=monthEnd(expMonth), title=cap(MONTHS[d0.getMonth()])+" "+d0.getFullYear();
+  var tot=0; for(var t=expMonth; t<me; t=addDays(t,1)) tot+=dayWorked(dayKey(t));
+  var miss=missingIn(expMonth,me).length, file="currometro-"+d0.getFullYear()+"-"+pad(d0.getMonth()+1);
+  var canShare=false;
+  try{ canShare=!inFrame && navigator.canShare && navigator.canShare({files:[new File(["%PDF"],file+".pdf",{type:"application/pdf"})]}); }catch(e){}
+  var L='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>';
+  var h='<div><h1 style="font-size:24px">Exportar un mes</h1><p class="sub">En PDF, para enviarlo o imprimirlo.</p></div>';
+  h+='<div class="glass card head"><button class="icon-btn" id="em-prev" aria-label="Mes anterior">'+L+'</button>'+
+    '<div style="text-align:center;min-width:0"><strong style="display:block;font-size:22px;font-weight:500;letter-spacing:-.01em">'+esc(title)+'</strong>'+
+    '<p class="sub num">'+hm(tot)+' h trabajadas'+(miss?' · '+miss+' sin apuntar':'')+'</p></div>'+
+    '<button class="icon-btn" id="em-next" aria-label="Mes siguiente"'+(expMonth>=cur?' disabled':'')+'>'+L.replace('M15 5l-7 7 7 7','M9 5l7 7-7 7')+'</button></div>';
+  h+='<p class="note">'+(S.profile.name ? 'A nombre de <b>'+esc(S.profile.name)+'</b>.' : 'Sin nombre. Puedes ponerlo en Ajustes, en «Tu nombre».')+'</p>';
+  h+='<div class="stack">';
+  if(canShare) h+='<button class="btn main" id="em-share">Enviar PDF</button>';
+  if(!inFrame) h+='<button class="btn '+(canShare?"alt":"main")+'" id="em-dl">Descargar PDF</button>';
+  h+='<button class="btn-s" id="em-csv" style="justify-content:center">En CSV, para Excel</button>';
+  h+='<button class="link" id="em-close" style="align-self:center">Cerrar</button></div>';
+  showSheet(h);
+  function pdfFile(){ return new Blob([monthPdf(expMonth)],{type:"application/pdf"}); }
+  $("em-prev").onclick=function(){ var d=new Date(expMonth); openMonthExport(new Date(d.getFullYear(),d.getMonth()-1,1).getTime()); };
+  $("em-next").onclick=function(){ var d=new Date(expMonth); openMonthExport(new Date(d.getFullYear(),d.getMonth()+1,1).getTime()); };
+  if($("em-share")) $("em-share").onclick=function(){ navigator.share({files:[new File([pdfFile()],file+".pdf",{type:"application/pdf"})],title:"Registro de jornada · "+title}).catch(function(){}); };
+  if($("em-dl")) $("em-dl").onclick=function(){ download(pdfFile(),file+".pdf"); };
+  $("em-csv").onclick=function(){ exportSheet("Horas de "+MONTHS[d0.getMonth()],file+".csv",csv(expMonth,me),"text/csv"); };
+  $("em-close").onclick=closeSheet;
+}
 
 /* ---------- nav ---------- */
 var view="hoy";
