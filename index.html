@@ -91,6 +91,19 @@ h2{font-size:15px;font-weight:500;color:var(--muted)}
 .logo .lg-y{fill:#FFD200}
 .logo .lg-f{fill:var(--logo-face)}
 .logo .lg-h{fill:none;stroke:var(--logo-hand);stroke-width:8.5;stroke-linecap:round;stroke-linejoin:round}
+/* Hoy header: logo leads on the left, date small in the middle, status on the right */
+.head-hoy{display:grid;grid-template-columns:auto 1fr auto;gap:10px}
+.head-hoy .logo{height:60px}
+.head-hoy .date{font-size:17px;line-height:1.25;font-weight:500;letter-spacing:0;text-align:center}
+@media (max-width:360px){ .head-hoy .logo{height:50px} .head-hoy .date{font-size:15px} }
+
+/* opening animation: the logo appears in the middle, then settles into the header */
+#splash{position:fixed;inset:0;z-index:200;display:grid;place-items:center}
+#splash .sp-bg{position:absolute;inset:0;background:var(--bg)}
+#splash .sp-logo{position:relative;width:min(66vw,290px);opacity:0}
+#splash .logo{width:100%;height:auto}
+#splash .sp-copy{position:absolute;left:0;right:0;bottom:calc(env(safe-area-inset-bottom) + 30px);margin:0;text-align:center;font-size:13px;color:var(--muted);opacity:0}
+@media (prefers-reduced-motion:reduce){ #splash{display:none} }
 
 /* glass & cards */
 .glass{background:var(--surface);border:1px solid var(--line);border-radius:var(--r)}
@@ -254,6 +267,7 @@ button.row{width:100%;border:0;background:none;text-align:left}
 .seg2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .foot{text-align:center;padding:10px 0 4px;display:flex;flex-direction:column;gap:4px;align-items:center}
 .foot .logo{height:68px;margin-bottom:4px}
+.foot .copy{font-size:12px;color:var(--muted);margin-top:6px}
 
 /* tab bar */
 nav.tabs{position:relative;z-index:2;display:grid;grid-template-columns:repeat(4,1fr);background:var(--surface);border-top:1px solid var(--line);
@@ -316,19 +330,18 @@ body.has-toast main{padding-bottom:110px}
 </style>
 </head>
 <body>
+<div id="splash" aria-hidden="true"><div class="sp-bg"></div><div class="sp-logo"></div><p class="sp-copy">© 2026 Currómetro</p></div>
 <main id="main">
 
   <!-- HOY -->
   <section class="view" id="v-hoy" aria-label="Hoy">
-    <div class="head">
+    <div class="head head-hoy">
       <div class="brand"><svg class="logo" viewBox="444 338 319 150" role="img" aria-label="Currómetro"><title>Currómetro</title><path class="lg-l" d="m447.47,388.31c.12-7.47,2.88-17.59,8.99-22.71,8.85-7.6,21.14-5.43,30.77-.15l.05,13.95c-5.44-3.23-17.68-8.64-23.36,3.68-2.79,6.07-.73,17.98,8.26,18.12,5.13.08,10.68-3.88,14.22-5.9l5.91,13.05c-21.28,14.42-45.24,4.69-44.85-20.04Z"/><path class="lg-l" d="m508.4,411.18c-27.24-1.32-14.66-46.2-13.79-55.82l13.19,2.01c-1.78,16.08-8.52,38.46,7.4,38.71,12.5.2,6.11-28.42,6.38-34l14.13-.14,4.81,49.47c-.9.17-10,1.1-10.54.92l-3.33-11.39c-5.32,6.66-9.51,10.11-18.24,10.24Z"/><path class="lg-l" d="m541.49,354.93v-.36c15.75-5.6,45.62-6.04,44.18,17.15-.48,8-4.31,10.82-12.35,13.03,1.75,3.09,9.01,22.09,11.22,25.01v.27c-13.44,1.86-13.89,1.85-14.07,1.85l-12.14-23.13,1.87,24.41v.18s-14.79,1.75-14.79,1.75l-3.92-60.16Zm15.33,20.93c5.75.27,18.45-.52,14.8-8.86-2.43-5.53-10.62-5.65-16.31-3.94l1.51,12.8Z"/><path class="lg-l" d="m596.26,351.65l.08-.35c16.58-2.08,45.85,3.94,39.44,26.28-2.2,7.71-6.54,9.64-14.87,10.06,1.04,3.39,4.04,23.52,5.56,26.84l-.06.26c-13.52-1.08-13.96-1.19-14.13-1.23l-6.87-25.21-3.44,24.24-.04.18-14.81-1.48,9.15-59.59Zm10.45,23.75c5.56,1.5,18.13,3.47,16.36-5.46-1.18-5.92-9.15-7.81-15.08-7.37l-1.29,12.82Z"/><path class="lg-l" d="m497.25,444.06l-7.28,22.38-15.19-.87-9.69-18.86-3.99,30.71c0,.09-8.28.5-15.03.13l7.75-58.36,12.24-.35c.7,1.45,14.79,26.59,16.39,27.7l6.22-23.56,20.08-1.04,10.4,54.41-13.98,2.48-7.91-34.76Z"/><path class="lg-l" d="m518.02,421.54s.36-.17,31.33-1.49l1.23,13.33-18.53-.02.67,9.19,11.78.36-.2,12.59-10.52-.16,1.62,11.81c1.98.03,18.17.1,19.25.3l.62,12.07-32.8,3.09-4.44-61.07Z"/><path class="lg-l" d="m565.18,483.72l1.31-49.1-12.59-.47.94-14.2,39.37,2.41-1.3,14.37-11.32-.81-.47,47.59-15.93.2Z"/><path class="lg-l" d="m597.73,425.18v-.36c15.77-5.54,45.65-5.84,44.11,17.34-.52,8-4.35,10.8-12.4,12.98,1.74,3.09,8.92,22.13,11.11,25.05v.27c-13.45,1.8-13.9,1.79-14.08,1.79l-12.05-23.18,1.77,24.42v.18s-14.79,1.69-14.79,1.69l-3.67-60.18Zm15.24,21c5.75.29,18.45-.44,14.84-8.79-2.41-5.54-10.59-5.7-16.3-4.01l1.46,12.81Z"/><path class="lg-y" d="M726.2 364.6 L736.9 351.4 L726.6 340.1 L715.3 356.6 Z"/><g transform="translate(-1.1 0)"><circle class="lg-f" cx="699" cy="413" r="33"/><path class="lg-y" d="m686.57,356.17c39.89,5.05,73.95,25.33,73.73,59.26-.43,40.84-29.94,62.83-59.67,64.51-29.3,1.47-43.69-15.38-53.64-42.03-18.26-48.9-9-87.88,39.58-81.73Zm14.49,90.25c34.86,0,36.79-61.58,1.07-65.97-16.68,0-34.88,6.91-35.31,27.64,0,17.59,18.84,38.33,34.24,38.33Z"/><path class="lg-h" d="M699.5 417 L699.5 392 M699.5 417 Q708.3 409.0 715.5 412"/></g></svg></div>
+      <h1 class="date" id="today-date">Hoy</h1>
       <span class="pill" id="pill"><i></i><span>Fuera</span></span>
     </div>
     <div id="demo-banner"></div>
-    <div>
-      <h1 class="date" id="today-date">Hoy</h1>
-      <p class="sub" id="today-sub" style="margin-top:6px"></p>
-    </div>
+    <p class="sub" id="today-sub"></p>
     <div class="hero" id="hero-today" role="button" tabindex="0" aria-label="Ver y corregir las horas de hoy" style="cursor:pointer">
       <div class="hero-top"><span id="hero-label">Llevas hoy</span><span id="hero-goal"></span></div>
       <div class="ring" aria-live="off">
@@ -424,7 +437,7 @@ body.has-toast main{padding-bottom:110px}
     </div>
     <p class="note" style="padding:0 4px">Tus datos se quedan solo en este móvil. Para instalar la app: en iPhone, Safari › Compartir › «Añadir a pantalla de inicio»; en Android, Chrome › menú › «Instalar aplicación».</p>
     <button class="btn-s danger" id="wipe">Borrar todos los datos</button>
-    <div class="foot"><svg class="logo" viewBox="444 338 319 150" role="img" aria-label="Currómetro"><title>Currómetro</title><path class="lg-l" d="m447.47,388.31c.12-7.47,2.88-17.59,8.99-22.71,8.85-7.6,21.14-5.43,30.77-.15l.05,13.95c-5.44-3.23-17.68-8.64-23.36,3.68-2.79,6.07-.73,17.98,8.26,18.12,5.13.08,10.68-3.88,14.22-5.9l5.91,13.05c-21.28,14.42-45.24,4.69-44.85-20.04Z"/><path class="lg-l" d="m508.4,411.18c-27.24-1.32-14.66-46.2-13.79-55.82l13.19,2.01c-1.78,16.08-8.52,38.46,7.4,38.71,12.5.2,6.11-28.42,6.38-34l14.13-.14,4.81,49.47c-.9.17-10,1.1-10.54.92l-3.33-11.39c-5.32,6.66-9.51,10.11-18.24,10.24Z"/><path class="lg-l" d="m541.49,354.93v-.36c15.75-5.6,45.62-6.04,44.18,17.15-.48,8-4.31,10.82-12.35,13.03,1.75,3.09,9.01,22.09,11.22,25.01v.27c-13.44,1.86-13.89,1.85-14.07,1.85l-12.14-23.13,1.87,24.41v.18s-14.79,1.75-14.79,1.75l-3.92-60.16Zm15.33,20.93c5.75.27,18.45-.52,14.8-8.86-2.43-5.53-10.62-5.65-16.31-3.94l1.51,12.8Z"/><path class="lg-l" d="m596.26,351.65l.08-.35c16.58-2.08,45.85,3.94,39.44,26.28-2.2,7.71-6.54,9.64-14.87,10.06,1.04,3.39,4.04,23.52,5.56,26.84l-.06.26c-13.52-1.08-13.96-1.19-14.13-1.23l-6.87-25.21-3.44,24.24-.04.18-14.81-1.48,9.15-59.59Zm10.45,23.75c5.56,1.5,18.13,3.47,16.36-5.46-1.18-5.92-9.15-7.81-15.08-7.37l-1.29,12.82Z"/><path class="lg-l" d="m497.25,444.06l-7.28,22.38-15.19-.87-9.69-18.86-3.99,30.71c0,.09-8.28.5-15.03.13l7.75-58.36,12.24-.35c.7,1.45,14.79,26.59,16.39,27.7l6.22-23.56,20.08-1.04,10.4,54.41-13.98,2.48-7.91-34.76Z"/><path class="lg-l" d="m518.02,421.54s.36-.17,31.33-1.49l1.23,13.33-18.53-.02.67,9.19,11.78.36-.2,12.59-10.52-.16,1.62,11.81c1.98.03,18.17.1,19.25.3l.62,12.07-32.8,3.09-4.44-61.07Z"/><path class="lg-l" d="m565.18,483.72l1.31-49.1-12.59-.47.94-14.2,39.37,2.41-1.3,14.37-11.32-.81-.47,47.59-15.93.2Z"/><path class="lg-l" d="m597.73,425.18v-.36c15.77-5.54,45.65-5.84,44.11,17.34-.52,8-4.35,10.8-12.4,12.98,1.74,3.09,8.92,22.13,11.11,25.05v.27c-13.45,1.8-13.9,1.79-14.08,1.79l-12.05-23.18,1.77,24.42v.18s-14.79,1.69-14.79,1.69l-3.67-60.18Zm15.24,21c5.75.29,18.45-.44,14.84-8.79-2.41-5.54-10.59-5.7-16.3-4.01l1.46,12.81Z"/><path class="lg-y" d="M726.2 364.6 L736.9 351.4 L726.6 340.1 L715.3 356.6 Z"/><g transform="translate(-1.1 0)"><circle class="lg-f" cx="699" cy="413" r="33"/><path class="lg-y" d="m686.57,356.17c39.89,5.05,73.95,25.33,73.73,59.26-.43,40.84-29.94,62.83-59.67,64.51-29.3,1.47-43.69-15.38-53.64-42.03-18.26-48.9-9-87.88,39.58-81.73Zm14.49,90.25c34.86,0,36.79-61.58,1.07-65.97-16.68,0-34.88,6.91-35.31,27.64,0,17.59,18.84,38.33,34.24,38.33Z"/><path class="lg-h" d="M699.5 417 L699.5 392 M699.5 417 Q708.3 409.0 715.5 412"/></g></svg><span class="sub">Que no te cuelen ni una.</span></div>
+    <div class="foot"><svg class="logo" viewBox="444 338 319 150" role="img" aria-label="Currómetro"><title>Currómetro</title><path class="lg-l" d="m447.47,388.31c.12-7.47,2.88-17.59,8.99-22.71,8.85-7.6,21.14-5.43,30.77-.15l.05,13.95c-5.44-3.23-17.68-8.64-23.36,3.68-2.79,6.07-.73,17.98,8.26,18.12,5.13.08,10.68-3.88,14.22-5.9l5.91,13.05c-21.28,14.42-45.24,4.69-44.85-20.04Z"/><path class="lg-l" d="m508.4,411.18c-27.24-1.32-14.66-46.2-13.79-55.82l13.19,2.01c-1.78,16.08-8.52,38.46,7.4,38.71,12.5.2,6.11-28.42,6.38-34l14.13-.14,4.81,49.47c-.9.17-10,1.1-10.54.92l-3.33-11.39c-5.32,6.66-9.51,10.11-18.24,10.24Z"/><path class="lg-l" d="m541.49,354.93v-.36c15.75-5.6,45.62-6.04,44.18,17.15-.48,8-4.31,10.82-12.35,13.03,1.75,3.09,9.01,22.09,11.22,25.01v.27c-13.44,1.86-13.89,1.85-14.07,1.85l-12.14-23.13,1.87,24.41v.18s-14.79,1.75-14.79,1.75l-3.92-60.16Zm15.33,20.93c5.75.27,18.45-.52,14.8-8.86-2.43-5.53-10.62-5.65-16.31-3.94l1.51,12.8Z"/><path class="lg-l" d="m596.26,351.65l.08-.35c16.58-2.08,45.85,3.94,39.44,26.28-2.2,7.71-6.54,9.64-14.87,10.06,1.04,3.39,4.04,23.52,5.56,26.84l-.06.26c-13.52-1.08-13.96-1.19-14.13-1.23l-6.87-25.21-3.44,24.24-.04.18-14.81-1.48,9.15-59.59Zm10.45,23.75c5.56,1.5,18.13,3.47,16.36-5.46-1.18-5.92-9.15-7.81-15.08-7.37l-1.29,12.82Z"/><path class="lg-l" d="m497.25,444.06l-7.28,22.38-15.19-.87-9.69-18.86-3.99,30.71c0,.09-8.28.5-15.03.13l7.75-58.36,12.24-.35c.7,1.45,14.79,26.59,16.39,27.7l6.22-23.56,20.08-1.04,10.4,54.41-13.98,2.48-7.91-34.76Z"/><path class="lg-l" d="m518.02,421.54s.36-.17,31.33-1.49l1.23,13.33-18.53-.02.67,9.19,11.78.36-.2,12.59-10.52-.16,1.62,11.81c1.98.03,18.17.1,19.25.3l.62,12.07-32.8,3.09-4.44-61.07Z"/><path class="lg-l" d="m565.18,483.72l1.31-49.1-12.59-.47.94-14.2,39.37,2.41-1.3,14.37-11.32-.81-.47,47.59-15.93.2Z"/><path class="lg-l" d="m597.73,425.18v-.36c15.77-5.54,45.65-5.84,44.11,17.34-.52,8-4.35,10.8-12.4,12.98,1.74,3.09,8.92,22.13,11.11,25.05v.27c-13.45,1.8-13.9,1.79-14.08,1.79l-12.05-23.18,1.77,24.42v.18s-14.79,1.69-14.79,1.69l-3.67-60.18Zm15.24,21c5.75.29,18.45-.44,14.84-8.79-2.41-5.54-10.59-5.7-16.3-4.01l1.46,12.81Z"/><path class="lg-y" d="M726.2 364.6 L736.9 351.4 L726.6 340.1 L715.3 356.6 Z"/><g transform="translate(-1.1 0)"><circle class="lg-f" cx="699" cy="413" r="33"/><path class="lg-y" d="m686.57,356.17c39.89,5.05,73.95,25.33,73.73,59.26-.43,40.84-29.94,62.83-59.67,64.51-29.3,1.47-43.69-15.38-53.64-42.03-18.26-48.9-9-87.88,39.58-81.73Zm14.49,90.25c34.86,0,36.79-61.58,1.07-65.97-16.68,0-34.88,6.91-35.31,27.64,0,17.59,18.84,38.33,34.24,38.33Z"/><path class="lg-h" d="M699.5 417 L699.5 392 M699.5 417 Q708.3 409.0 715.5 412"/></g></svg><span class="sub">Que no te cuelen ni una.</span><span class="copy">© 2026 Currómetro</span></div>
   </section>
 </main>
 
@@ -1230,6 +1243,46 @@ function render(){
 setInterval(function(){ if(!$("scrim").hidden) return; if(view==="hoy") renderHoy(); else if(view==="res" && status()==="work") renderRes(); },1000);
 document.addEventListener("visibilitychange",function(){ if(!document.hidden){ var f=load(); if(f) S=f; render(); } });
 render();
+
+/* ---------- opening animation ---------- */
+(function(){
+  var sp=$("splash"); if(!sp) return;
+  var reduce=window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
+  var target=document.querySelector("#v-hoy .brand .logo");
+  if(reduce || !sp.animate || !target){ sp.remove(); return; }
+  var box=sp.querySelector(".sp-logo"), bg=sp.querySelector(".sp-bg"), copy=sp.querySelector(".sp-copy");
+  var main=$("main"), nav=document.querySelector("nav.tabs"), anims=[], done=false;
+  var clone=target.cloneNode(true); clone.removeAttribute("role"); clone.removeAttribute("aria-label");
+  var t=clone.querySelector("title"); if(t) t.remove(); box.appendChild(clone);
+  target.style.visibility="hidden"; main.style.opacity=0; nav.style.opacity=0;
+  function play(el,frames,o){ var a=el.animate(frames,Object.assign({fill:"forwards"},o)); anims.push(a); return a; }
+  function finish(){
+    if(done) return; done=true;
+    anims.forEach(function(a){ a.cancel(); });
+    target.style.visibility=""; main.style.opacity=""; nav.style.opacity="";
+    sp.remove();
+  }
+  sp.addEventListener("pointerdown",finish);   // a tap skips it
+  var appear=play(box,[{opacity:0,filter:"blur(18px)",transform:"scale(.94)"},{opacity:1,filter:"blur(0)",transform:"scale(1)"}],{duration:750,easing:"cubic-bezier(.2,.7,.2,1)"});
+  play(copy,[{opacity:0},{opacity:1}],{duration:500,delay:300});
+  appear.finished.then(function(){ return new Promise(function(r){ setTimeout(r,280); }); }).then(function(){
+    if(done) return;
+    var to=target.getBoundingClientRect(), from=box.getBoundingClientRect();
+    var ease="cubic-bezier(.65,0,.25,1)";
+    if(view==="hoy" && to.width){
+      box.style.transformOrigin="0 0";
+      var s=to.width/from.width, dx=to.left-from.left, dy=to.top-from.top;
+      var move=play(box,[{transform:"none"},{transform:"translate("+dx+"px,"+dy+"px) scale("+s+")"}],{duration:720,easing:ease});
+      move.finished.then(finish,function(){});
+    } else {
+      play(box,[{opacity:1},{opacity:0}],{duration:400}).finished.then(finish,function(){});
+    }
+    play(copy,[{opacity:1},{opacity:0}],{duration:250});
+    play(bg,[{opacity:1},{opacity:0}],{duration:520,delay:160,easing:"ease-out"});
+    play(main,[{opacity:0,transform:"translateY(16px)"},{opacity:1,transform:"none"}],{duration:600,delay:180,easing:"cubic-bezier(.2,.7,.2,1)"});
+    play(nav,[{opacity:0},{opacity:1}],{duration:500,delay:260});
+  },function(){});
+})();
 
 if("serviceWorker" in navigator && location.protocol==="https:" && !inFrame){ try{ navigator.serviceWorker.register("sw.js").catch(function(){}); }catch(e){} }
 })();

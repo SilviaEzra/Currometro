@@ -32,6 +32,8 @@ Lema: «Que no te cuelen ni una». Primera usuaria: una trabajadora del sector v
 ## Diseño (decidido con Silvia, diseñadora)
 - Tipografía única: **Urbanist**. Números grandes en peso fino (200–300), texto 400–500, como máximo 600. Nada de etiquetas en MAYÚSCULAS espaciadas: usa mayúscula solo al principio.
 - Colores: negro `#0D0D0D` y amarillo intenso `#FFD200` sobre grises cálidos (`#ECEAE4`). El amarillo solo para lo importante: anillo, botón principal, lo que te deben y el día de hoy.
+- Al abrir la app: el logo aparece en el centro desenfocado → nítido, y se desplaza a su sitio en la cabecera mientras aparece la app (`#splash`; un toque lo salta; no sale con «reducir movimiento»). Copyright «© 2026 Currómetro» en la animación y al pie de Ajustes.
+- Cabecera de Hoy: logo grande a la izquierda (protagonista), fecha pequeña en medio y estado a la derecha.
 - Pantalla Hoy: tarjeta negra con **anillo** de progreso de la jornada (horas en el centro, «faltan X» debajo, entrada y salida aproximada). Botones en píldora. Al tocar el anillo se abren los tramos para corregirlos.
 - Estilo sencillo y elegante: tarjetas blancas lisas, sin brillos ni efecto cristal, sin información repetida. Ante la duda, simplificar.
 - Modo claro y oscuro con las mismas variables CSS (`:root`, `prefers-color-scheme`, `[data-theme]`).
