@@ -1,0 +1,17 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "cream-palette",
+        "value": "*",
+        "files": [
+          "index.html"
+        ],
+        "createdAt": "2026-12-15T10:09:36.202Z",
+        "reason": "Fondo #ECEAE4 elegido por la diseñadora (CLAUDE.md), no por defecto"
+      }
+    ]
+  }
+}

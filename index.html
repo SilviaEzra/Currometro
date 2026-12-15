@@ -33,6 +33,9 @@
   --hero:#0D0D0D;
   --hero-ink:#F3F1EB;
   --hero-muted:#8F8D86;
+  --hero-edge:#0D0D0D;   /* border of black surfaces: invisible on light, a hairline on dark */
+  --hero-track:#2A2A28;  /* empty part of rings and bars on black */
+  --hero-warn:#F07A6C;   /* warning on black (close to the 80 h limit) */
   --soft:#FFF4BF;
   --pos:#1E8A57;
   --neg:#B4372B;
@@ -46,13 +49,13 @@
 @media (prefers-color-scheme: dark){
   :root:not([data-theme="light"]){
     --bg:#0E0E0D; --glass:rgba(30,30,28,.74); --surface:#1B1B19; --ink:#F1EFE9; --muted:#9B9992; --line:#2F2F2C;
-    --hero:#000000; --hero-ink:#F3F1EB; --hero-muted:#85837C; --soft:#3A3210; --pos:#4CC98A; --neg:#F07A6C; --orb:.16;
+    --hero:#000000; --hero-ink:#F3F1EB; --hero-muted:#85837C; --hero-edge:#34342F; --soft:#3A3210; --pos:#4CC98A; --neg:#F07A6C; --orb:.16;
     color-scheme:dark;
   }
 }
 :root[data-theme="dark"]{
   --bg:#0E0E0D; --glass:rgba(30,30,28,.74); --surface:#1B1B19; --ink:#F1EFE9; --muted:#9B9992; --line:#2F2F2C;
-  --hero:#000000; --hero-ink:#F3F1EB; --hero-muted:#85837C; --soft:#3A3210; --pos:#4CC98A; --neg:#F07A6C; --orb:.16;
+  --hero:#000000; --hero-ink:#F3F1EB; --hero-muted:#85837C; --hero-edge:#34342F; --soft:#3A3210; --pos:#4CC98A; --neg:#F07A6C; --orb:.16;
   color-scheme:dark;
 }
 *{box-sizing:border-box}
@@ -90,19 +93,19 @@ h2{font-size:15px;font-weight:500;color:var(--muted)}
 .pill{display:inline-flex;align-items:center;gap:8px;padding:7px 13px 7px 11px;border-radius:999px;font-size:14px;font-weight:500;white-space:nowrap;
   background:var(--surface);border:1px solid var(--line);color:var(--muted)}
 .pill i{width:9px;height:9px;border-radius:50%;background:currentColor}
-.pill.work{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.pill.work{background:var(--hero);color:var(--hero-ink);border-color:var(--hero-edge)}
 .pill.work i{background:var(--accent);animation:blink 1.4s ease-in-out infinite}
 .pill.pause{background:var(--soft);border-color:transparent;color:var(--ink)}
 .pill.pause i{background:var(--ink)}
 @keyframes blink{50%{opacity:.25}}
 
 /* hero + odometer */
-.hero{background:var(--hero);color:var(--hero-ink);border-radius:26px;padding:18px 18px 18px;display:flex;flex-direction:column;gap:14px;
+.hero{background:var(--hero);color:var(--hero-ink);border:1px solid var(--hero-edge);border-radius:26px;padding:18px 18px 18px;display:flex;flex-direction:column;gap:14px;
   position:relative;overflow:hidden}
 .hero-top{display:flex;justify-content:space-between;align-items:center;font-size:15px;color:var(--hero-muted);font-weight:400}
 .ring{position:relative;width:min(244px,66vw);aspect-ratio:1/1;margin:2px auto 0}
 .ring svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
-.ring .trk{fill:none;stroke:#2A2A28;stroke-width:10;stroke-linecap:round}
+.ring .trk{fill:none;stroke:var(--hero-track);stroke-width:10;stroke-linecap:round}
 .ring .prg{fill:none;stroke:var(--accent);stroke-width:10;stroke-linecap:round;transition:stroke-dasharray .8s cubic-bezier(.3,.9,.3,1)}
 .ring .knob{fill:var(--accent);transition:cx .8s cubic-bezier(.3,.9,.3,1), cy .8s cubic-bezier(.3,.9,.3,1)}
 .ring .halo{fill:var(--accent);opacity:0;transform-box:fill-box;transform-origin:center}
@@ -125,7 +128,7 @@ h2{font-size:15px;font-weight:500;color:var(--muted)}
 .btn.full{grid-column:1/-1;min-height:72px;font-size:21px}
 .btn svg{width:18px;height:18px;flex:none}
 .go{display:inline-flex;align-items:center;gap:10px;padding:5px 5px 5px 15px;border-radius:999px;border:0;background:var(--ink);color:var(--bg);font-weight:500;font-size:14px;white-space:nowrap}
-.go i{width:30px;height:30px;border-radius:50%;background:var(--accent);color:#0D0D0D;display:grid;place-items:center;font-style:normal}
+.go i{width:30px;height:30px;border-radius:50%;background:var(--bg);color:var(--ink);display:grid;place-items:center;font-style:normal}
 .go i svg{width:15px;height:15px}
 .link{border:0;background:none;color:var(--ink);font-weight:500;text-decoration:underline;text-underline-offset:3px;padding:6px 0;font-size:15px}
 
@@ -156,7 +159,7 @@ button.row{width:100%;border:0;background:none;text-align:left}
 /* tiles */
 .tiles{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .tile{display:flex;flex-direction:column;gap:4px;padding:14px 16px;text-align:left;border:1px solid var(--line);border-radius:var(--r);background:var(--surface)}
-.tile.dark{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.tile.dark{background:var(--hero);color:var(--hero-ink);border-color:var(--hero-edge)}
 .tile span{font-size:14px;color:var(--muted);font-weight:450}
 .tile.dark span{color:var(--hero-muted)}
 .tile b{font-size:32px;font-weight:300;line-height:1.05;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
@@ -181,7 +184,7 @@ button.row{width:100%;border:0;background:none;text-align:left}
 .col{display:flex;flex-direction:column;align-items:center;gap:6px;height:100%;border:0;background:none;padding:0}
 .col .track{flex:1;width:100%;max-width:36px;position:relative;border-radius:10px;background:var(--bg)}
 .col .fill{position:absolute;left:0;right:0;bottom:0;border-radius:10px;background:var(--ink)}
-.col .fill.over,.col .fill.live{background:var(--accent)}
+.col .fill.live{background:var(--accent)}
 .col .goal{position:absolute;left:-3px;right:-3px;height:0;border-top:2px dashed var(--muted)}
 .col .lbl{font-size:13px;font-weight:500;color:var(--muted);padding:0 6px;border-radius:6px}
 .col .lbl.today{background:var(--ink);color:var(--bg)}
@@ -199,6 +202,11 @@ button.row{width:100%;border:0;background:none;text-align:left}
 .big-owed b{font-size:60px;font-weight:300;line-height:.95;letter-spacing:-.03em;color:var(--accent)}
 .bar{height:8px;border-radius:99px;background:var(--line);overflow:hidden;position:relative}
 .bar span{position:absolute;inset:0 auto 0 0;background:var(--ink);border-radius:99px}
+/* yearly overtime against the 80 h legal limit, on the black card */
+.hbar{height:6px;border-radius:99px;background:var(--hero-track);overflow:hidden;position:relative}
+.hbar span{position:absolute;inset:0 auto 0 0;background:var(--hero-ink);border-radius:99px}
+.hbar.warn span{background:var(--hero-warn)}
+.hcap .warn{color:var(--hero-warn)}
 .note{font-size:14px;color:var(--muted);margin:0;line-height:1.5}
 .note b{color:var(--ink);font-weight:500}
 
@@ -209,7 +217,7 @@ button.row{width:100%;border:0;background:none;text-align:left}
 .cell .n{font-weight:500;font-size:16px;line-height:1.1}
 .cell .h{font-size:11px;color:var(--muted);font-weight:450;line-height:1.1;white-space:nowrap}
 .cell.blank{visibility:hidden}
-.cell.future{background:transparent;border-style:dashed}
+.cell.future{background:transparent;border-color:transparent}
 .cell.future .n{color:var(--muted);font-weight:400}
 .cell.miss{background:transparent;border:1.5px dashed var(--neg)}
 .cell.miss .h{color:var(--neg)}
@@ -227,7 +235,7 @@ button.row{width:100%;border:0;background:none;text-align:left}
 .switch{display:flex;align-items:center;justify-content:space-between;gap:12px;font-weight:500}
 .switch input{appearance:none;-webkit-appearance:none;width:50px;height:30px;border-radius:99px;background:var(--line);position:relative;cursor:pointer;flex:none;transition:background .2s}
 .switch input::after{content:"";position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.3);transition:transform .2s}
-.switch input:checked{background:var(--ink)}
+.switch input:checked{background:var(--hero);box-shadow:inset 0 0 0 1px var(--hero-edge)}
 .switch input:checked::after{transform:translateX(20px);background:var(--accent)}
 .seg2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .foot{text-align:center;padding:10px 0 4px;display:flex;flex-direction:column;gap:4px;align-items:center}
@@ -240,7 +248,7 @@ nav.tabs button{border:0;background:none;display:flex;flex-direction:column;alig
 nav.tabs svg{width:23px;height:23px}
 nav.tabs .ic{display:grid;place-items:center;width:54px;height:30px;border-radius:99px;transition:background .2s}
 nav.tabs button[aria-current="page"]{color:var(--ink)}
-nav.tabs button[aria-current="page"] .ic{background:var(--ink);color:var(--accent)}
+nav.tabs button[aria-current="page"] .ic{background:var(--hero);color:var(--accent);box-shadow:inset 0 0 0 1px var(--hero-edge)}
 
 /* sheet */
 .scrim{position:fixed;inset:0;background:rgba(10,10,8,.48);display:flex;align-items:flex-end;justify-content:center;z-index:20;animation:fade .18s ease}
@@ -255,7 +263,8 @@ nav.tabs button[aria-current="page"] .ic{background:var(--ink);color:var(--accen
 .field{display:flex;flex-direction:column;gap:6px;font-size:14px;font-weight:450;color:var(--muted)}
 .field input,.field textarea,.field select{width:100%;padding:11px 12px;border-radius:12px;border:1.5px solid var(--line);background:var(--surface);font-size:17px;font-weight:500;font-variant-numeric:tabular-nums;min-height:46px;color:var(--ink)}
 .field textarea{font-weight:400;font-size:15px;min-height:64px;resize:vertical}
-.field .ro{padding:11px 12px;border-radius:12px;background:var(--ink);color:var(--accent);font-size:15px;font-weight:500;min-height:46px;display:flex;align-items:center}
+.field input[aria-invalid="true"]{border-color:var(--neg);box-shadow:0 0 0 3px color-mix(in srgb, var(--neg) 18%, transparent)}
+.field .ro{padding:11px 12px;border-radius:12px;background:var(--hero);color:var(--hero-ink);border:1px solid var(--hero-edge);font-size:15px;font-weight:500;min-height:46px;display:flex;align-items:center}
 .del{width:46px;height:46px;border-radius:12px;border:1.5px solid var(--line);background:var(--surface);display:grid;place-items:center;color:var(--muted)}
 .del svg{width:18px;height:18px}
 .segc{display:flex;gap:6px;flex-wrap:wrap}
@@ -515,7 +524,7 @@ function owed(){ return extrasSum(function(k,x){ return x.status==="pendiente"; 
 function yearExtras(y){ return extrasSum(function(k,x){ return k.slice(0,4)===String(y) && x.status!=="compensada"; }); }
 
 /* ---------- actions ---------- */
-var undoSnap=null, toastTimer=null;
+var undoSnap=null, toastTimer=null, sheetGuard=null, sheetRefresh=null;
 function act(kind){
   var snap=JSON.stringify(S), now=Date.now(), o=openSession(), msg="";
   if(kind==="in"||kind==="resume"){ if(!o) S.sessions.push({id:uid(),start:now,end:null}); S.paused=false; msg=kind==="in" ? "Entrada fichada a las "+clock(now)+". A por ello." : "De vuelta a las "+clock(now)+"."; }
@@ -525,11 +534,19 @@ function act(kind){
   commit(); toast(msg,snap);
 }
 function commit(){ save(); render(); }
-function toast(msg,snap){
+/* Undo stays 10 s (20 s after wiping or restoring) and waits while the toast is touched or focused. */
+function hideToast(){ $("toast").hidden=true; undoSnap=null; }
+function armToast(ms){ clearTimeout(toastTimer); toastTimer=setTimeout(hideToast,ms); }
+function toast(msg,snap,long){
   undoSnap=snap||null; $("toast-msg").textContent=msg; $("toast-undo").hidden=!snap; $("toast").hidden=false;
-  clearTimeout(toastTimer); toastTimer=setTimeout(function(){ $("toast").hidden=true; undoSnap=null; },5000);
+  armToast(long?20000:10000);
 }
-$("toast-undo").addEventListener("click",function(){ if(undoSnap){ S=normalize(JSON.parse(undoSnap)); undoSnap=null; commit(); } $("toast").hidden=true; });
+["pointerenter","pointerdown","focusin"].forEach(function(ev){ $("toast").addEventListener(ev,function(){ clearTimeout(toastTimer); }); });
+["pointerleave","focusout"].forEach(function(ev){ $("toast").addEventListener(ev,function(){ if(!$("toast").hidden) armToast(4000); }); });
+$("toast-undo").addEventListener("click",function(){
+  if(undoSnap){ S=normalize(JSON.parse(undoSnap)); undoSnap=null; commit(); if(!$("scrim").hidden && sheetRefresh) sheetRefresh(); }
+  clearTimeout(toastTimer); $("toast").hidden=true;
+});
 
 var IC={
   in:'<svg viewBox="0 0 24 24"><path d="M7 4.5v15l12-7.5z" fill="currentColor"/></svg>',
@@ -629,7 +646,7 @@ function renderRes(){
   var max=Math.max.apply(null, vals.concat(goals).concat([3600000]))*1.1;
   $("wk-total").textContent=hm(tot);
   var bal=balance(ws,we);
-  $("wk-of").innerHTML='h de '+dur(goal)+' &nbsp;<span class="chip '+(bal>=60000?"pos":bal<=-60000?"neg":"")+'">'+signed(bal)+'</span>';
+  $("wk-of").innerHTML='h de '+dur(goal)+' &nbsp;<span class="chip '+(bal>=60000?"ink":bal<=-60000?"neg":"")+'">'+signed(bal)+'</span>';
   var h="";
   for(var j=0;j<7;j++){
     var dd=addDays(ws,j), k=dayKey(dd), isT=k===tk, v2=vals[j], g=goals[j], ty=dayType(k), live=isT && status()==="work";
@@ -642,11 +659,11 @@ function renderRes(){
   $("chart").querySelectorAll(".col").forEach(function(c){ c.onclick=function(){ openEditor(c.dataset.k); }; });
 
   // extras card
-  var ow=owed(), y=new Date(now).getFullYear(), yx=yearExtras(y);
+  var ow=owed(), y=new Date(now).getFullYear(), yx=yearExtras(y), near=yx>=70*3600000;
   $("extra-card").innerHTML='<div class="hero-top"><span>Horas extra</span><span>'+y+'</span></div>'+
     '<div class="big-owed"><b class="num">'+hm(ow)+'</b><span style="color:var(--hero-muted)">'+(ow?"h te deben":"h pendientes")+'</span></div>'+
-    '<div class="hbar"><span style="width:'+Math.min(100,yx/(80*3600000)*100).toFixed(1)+'%"></span></div>'+
-    '<div class="hcap"><span>'+hm(yx)+' de 80 h este año</span><button class="go" id="extras-go" style="background:var(--accent);color:#0D0D0D">Gestionar<i style="background:#0D0D0D;color:var(--accent)">'+ARROW+'</i></button></div>';
+    '<div class="hbar'+(near?" warn":"")+'" role="img" aria-label="'+hm(yx)+' de 80 h este año"><span style="width:'+Math.min(100,yx/(80*3600000)*100).toFixed(1)+'%"></span></div>'+
+    '<div class="hcap"><span'+(near?' class="warn"':'')+'>'+hm(yx)+' de 80 h este año</span><button class="go" id="extras-go" style="background:var(--accent);color:#0D0D0D">Gestionar<i style="background:#0D0D0D;color:var(--accent)">'+ARROW+'</i></button></div>';
   $("extras-go").onclick=openExtras;
 
   // month
@@ -677,10 +694,12 @@ function renderAj(){
 }
 
 /* ---------- sheet ---------- */
-function showSheet(html){ $("sheet").innerHTML='<div class="grab"></div>'+html; $("scrim").hidden=false; }
-function closeSheet(){ $("scrim").hidden=true; $("sheet").innerHTML=""; }
-$("scrim").addEventListener("click",function(e){ if(e.target===$("scrim")) closeSheet(); });
-document.addEventListener("keydown",function(e){ if(e.key==="Escape" && !$("scrim").hidden) closeSheet(); });
+function showSheet(html){ sheetGuard=null; sheetRefresh=null; $("sheet").innerHTML='<div class="grab"></div>'+html; $("scrim").hidden=false; }
+function closeSheet(){ sheetGuard=null; sheetRefresh=null; $("scrim").hidden=true; $("sheet").innerHTML=""; }
+/* A stray tap outside the sheet or Escape asks first if there are unsaved changes. */
+function requestClose(){ if(sheetGuard && sheetGuard()) return; closeSheet(); }
+$("scrim").addEventListener("click",function(e){ if(e.target===$("scrim")) requestClose(); });
+document.addEventListener("keydown",function(e){ if(e.key==="Escape" && !$("scrim").hidden) requestClose(); });
 function parseHM(v){ var m=/^(\d{1,2}):(\d{2})$/.exec(v||""); if(!m) return null; if(+m[1]>23||+m[2]>59) return null; return (+m[1]*60+ +m[2])*60000; }
 function parseDur(v){ v=String(v||"").trim().replace(",","."); var m=/^(\d{1,3}):(\d{1,2})$/.exec(v); if(m && +m[2]<60) return (+m[1]*60+ +m[2])*60000; if(/^\d+(\.\d+)?$/.test(v)) return Math.round(parseFloat(v)*60)*60000; return null; }
 
@@ -691,8 +710,25 @@ function openEditor(k){
     rows:daySessions(k).map(function(s){ return {id:s.id,start:clock(s.start),end:s.end==null?null:clock(s.end),live:s.end==null}; }),
     note:S.notes[k]||"", km:tp&&tp.km?tp.km:"", dieta:!tp||tp.dieta==null?"auto":(tp.dieta?"si":"no"),
     xOn:!!x, xVal:x?hm(x.min*60000):"", xSt:x?x.status:"pendiente"};
-  if(!ed.rows.length && !ed.future && ed.type==="normal" && target(fromKey(k))>0) ed.rows=[{id:uid(),start:"09:00",end:"14:00"},{id:uid(),start:"15:00",end:"18:00"}], ed.prefilled=true;
+  // A missing day opens empty: nothing is recorded unless the user enters it or asks to fill it.
+  if(!ed.rows.length && isMissing(k)) ed.prefilled=true;
+  ed.orig=edSig(ed);
   drawEditor(ed);
+}
+function edSig(ed){ return JSON.stringify([ed.type, ed.rows.map(function(r){ return [r.start,r.end,!!r.live]; }), ed.note, String(ed.km), ed.dieta, ed.xOn, ed.xOn?ed.xVal:"", ed.xSt]); }
+function hhmm(m){ m=Math.min(m,23*60+59); return pad(Math.floor(m/60))+":"+pad(m%60); }
+function jornadaRows(tgt){
+  var m=Math.round(tgt/60000);
+  if(m<=300) return [{id:uid(),start:"09:00",end:hhmm(540+m)}];
+  return [{id:uid(),start:"09:00",end:"14:00"},{id:uid(),start:"15:00",end:hhmm(900+m-300)}];
+}
+function confirmDiscard(ed){
+  showSheet('<div><h1 style="font-size:24px">¿Descartar los cambios?</h1><p class="sub">Lo que has cambiado en este día no se guardará.</p></div>'+
+    '<div class="sheet-actions"><button class="btn alt" id="dc-yes">Descartar</button><button class="btn main" id="dc-no">Seguir editando</button></div>');
+  sheetGuard=function(){ drawEditor(ed); return true; };
+  $("dc-no").onclick=function(){ drawEditor(ed); };
+  $("dc-yes").onclick=closeSheet;
+  $("dc-no").focus();
 }
 function rowsWorked(ed){
   var base=fromKey(ed.k), sum=0;
@@ -713,7 +749,10 @@ function drawEditor(ed){
         (r.live?'<div class="field">Salida<div class="ro">En curso</div></div>':'<label class="field" for="ed-e-'+i+'">Salida<input type="time" id="ed-e-'+i+'" value="'+(r.end||"")+'"></label>')+
         '<button class="del" data-del="'+i+'" aria-label="Quitar tramo">'+IC.trash+'</button></div>';
     });
-    h+='</div><button class="btn-s" id="ed-add" style="justify-content:center">+ Añadir tramo</button>';
+    h+='</div>';
+    if(!ed.rows.length && tgt) h+='<button class="btn-s" id="ed-fill" style="justify-content:center">Rellenar con mi jornada</button>';
+    h+='<button class="btn-s" id="ed-add" style="justify-content:center">+ Añadir tramo</button>';
+    h+='<p class="err" id="ed-err-rows" role="alert"></p>';
     h+='<p class="note num">Total: <b>'+hm(worked)+'</b>'+(tgt?' de '+hm(tgt)+' previstas':'')+(ex>=60000?' · <b>'+signed(ex)+'</b> por encima':'')+'</p></div>';
     h+='<div class="box'+(ed.xOn?" on":"")+'"><label class="switch" for="ed-xon">Contar horas extra este día<input type="checkbox" id="ed-xon"'+(ed.xOn?" checked":"")+'></label>';
     if(ed.xOn){
@@ -727,7 +766,7 @@ function drawEditor(ed){
     }
   }
   h+='<label class="field" for="ed-note">Nota (opcional)<textarea id="ed-note" placeholder="Ej.: me quedé por una urgencia">'+esc(ed.note)+'</textarea></label>';
-  h+='<p class="err" id="ed-err"></p><div class="sheet-actions"><button class="btn alt" id="ed-cancel">Cancelar</button><button class="btn main" id="ed-save">Guardar</button></div>';
+  h+='<p class="err" id="ed-err" role="alert"></p><div class="sheet-actions"><button class="btn alt" id="ed-cancel">Cancelar</button><button class="btn main" id="ed-save">Guardar</button></div>';
   var keep=$("sheet").scrollTop;
   showSheet(h); $("sheet").scrollTop=keep;
 
@@ -742,25 +781,40 @@ function drawEditor(ed){
   if($("ed-xon")) $("ed-xon").onchange=function(e){ sync(); ed.xOn=e.target.checked; if(ed.xOn && !ed.xVal && ex) ed.xVal=hm(ex); drawEditor(ed); };
   $("sheet").querySelectorAll("[data-del]").forEach(function(b){ b.onclick=function(){ sync(); ed.rows.splice(+b.dataset.del,1); ed.prefilled=false; drawEditor(ed); }; });
   if($("ed-add")) $("ed-add").onclick=function(){ sync(); var last=ed.rows[ed.rows.length-1]; ed.rows.push({id:uid(),start:(last&&last.end)||"09:00",end:""}); drawEditor(ed); };
+  if($("ed-fill")) $("ed-fill").onclick=function(){ sync(); ed.rows=jornadaRows(tgt); drawEditor(ed); };
   $("sheet").querySelectorAll('#ed-rows input[type="time"]').forEach(function(inp){ inp.onchange=function(){ sync(); drawEditor(ed); }; });
+  sheetGuard=function(){ sync(); if(edSig(ed)===ed.orig) return false; confirmDiscard(ed); return true; };
   $("ed-cancel").onclick=closeSheet;
+  /* Errors are marked on the fields that cause them, and scrolled into view. */
+  function rowIds(i){ return ["ed-s-"+i,"ed-e-"+i]; }
+  function fail(msg,ids){
+    var nearRows=ids.length && /^ed-[se]-/.test(ids[0]) && $("ed-err-rows");
+    $(nearRows?"ed-err-rows":"ed-err").textContent=msg;
+    ids.forEach(function(id){ var el=$(id); if(el) el.setAttribute("aria-invalid","true"); });
+    var first=ids.length && $(ids[0]); (first||$("ed-err")).scrollIntoView({block:"center"});
+  }
   $("ed-save").onclick=function(){
     sync();
-    var base=fromKey(ed.k), out=[], err="";
+    $("sheet").querySelectorAll("[aria-invalid]").forEach(function(el){ el.removeAttribute("aria-invalid"); });
+    $("ed-err").textContent=""; if($("ed-err-rows")) $("ed-err-rows").textContent="";
+    var base=fromKey(ed.k), out=[], err="", errIds=[];
     if(!ed.future){
       ed.rows.forEach(function(r,i){
-        var s=parseHM(r.start); if(s==null){ if(!r.live && !r.end) return; err="Revisa la entrada del tramo "+(i+1)+"."; return; }
+        if(err) return;
+        var s=parseHM(r.start); if(s==null){ if(!r.live && !r.end) return; err="Revisa la entrada del tramo "+(i+1)+"."; errIds=["ed-s-"+i]; return; }
         var st=base+s, en=null;
-        if(!r.live){ var e=parseHM(r.end); if(e==null){ err="Falta la salida del tramo "+(i+1)+"."; return; } en=base+e; if(en<=st) en+=DAY; }
-        out.push({id:r.id,start:st,end:en});
+        if(!r.live){ var e=parseHM(r.end); if(e==null){ err="Falta la salida del tramo "+(i+1)+"."; errIds=["ed-e-"+i]; return; } en=base+e; if(en<=st) en+=DAY; }
+        out.push({id:r.id,start:st,end:en,i:i});
       });
-      if(err){ $("ed-err").textContent=err; return; }
+      if(err) return fail(err,errIds);
       out.sort(function(a,b){ return a.start-b.start; });
-      for(var i=1;i<out.length;i++) if(out[i-1].end==null || out[i].start<out[i-1].end){ $("ed-err").textContent="Hay tramos que se pisan. Revisa las horas."; return; }
-      if(out.some(function(o){ return o.start>Date.now(); })){ $("ed-err").textContent="Hay una entrada en el futuro."; return; }
+      for(var i=1;i<out.length;i++) if(out[i-1].end==null || out[i].start<out[i-1].end) return fail("Hay tramos que se pisan. Revisa las horas.", rowIds(out[i-1].i).concat(rowIds(out[i].i)));
+      var fut=out.filter(function(o){ return o.start>Date.now(); });
+      if(fut.length) return fail("Hay una entrada en el futuro.", fut.map(function(o){ return "ed-s-"+o.i; }));
+      out=out.map(function(o){ return {id:o.id,start:o.start,end:o.end}; });
     }
     var xm=null;
-    if(!ed.future && ed.xOn){ xm=parseDur(ed.xVal); if(xm==null||xm<=0){ $("ed-err").textContent="Escribe las horas extra como 1:30."; return; } }
+    if(!ed.future && ed.xOn){ xm=parseDur(ed.xVal); if(xm==null||xm<=0) return fail("Escribe las horas extra como 1:30.",["ed-xval"]); }
     var snap=JSON.stringify(S);
     if(!ed.future){
       var drop={}; daySessions(ed.k).forEach(function(s){ drop[s.id]=1; });
@@ -797,10 +851,10 @@ function openExtras(){
     h+='</div></div>';
   }
   h+='<button class="link" id="x-close" style="align-self:center">Cerrar</button>';
-  var keep=$("sheet").scrollTop; showSheet(h); $("sheet").scrollTop=keep;
-  $("sheet").querySelectorAll("[data-s]").forEach(function(b){ b.onclick=function(){ S.extras[b.dataset.k].status=b.dataset.s; save(); render(); openExtras(); }; });
+  var keep=$("sheet").scrollTop; showSheet(h); $("sheet").scrollTop=keep; sheetRefresh=openExtras;
+  $("sheet").querySelectorAll("[data-s]").forEach(function(b){ b.onclick=function(){ var k=b.dataset.k; if(S.extras[k].status===b.dataset.s) return; var snap=JSON.stringify(S); S.extras[k].status=b.dataset.s; save(); render(); openExtras(); toast("Guardado",snap); }; });
   $("sheet").querySelectorAll("[data-rm]").forEach(function(b){ b.onclick=function(){ var snap=JSON.stringify(S); delete S.extras[b.dataset.k]; save(); render(); openExtras(); toast("Quitada",snap); }; });
-  $("sheet").querySelectorAll("[data-mark]").forEach(function(b){ b.onclick=function(){ var k=b.dataset.mark; S.extras[k]={min:Math.round(excess(k)/60000),status:"pendiente"}; save(); render(); openExtras(); }; });
+  $("sheet").querySelectorAll("[data-mark]").forEach(function(b){ b.onclick=function(){ var k=b.dataset.mark, snap=JSON.stringify(S); S.extras[k]={min:Math.round(excess(k)/60000),status:"pendiente"}; save(); render(); openExtras(); toast("Guardado",snap); }; });
   $("x-close").onclick=closeSheet;
 }
 
@@ -845,13 +899,25 @@ $("exp-all").onclick=function(){ exportSheet("Todas tus horas","currometro-todo.
 $("backup").onclick=function(){ exportSheet("Copia de seguridad","currometro-copia-"+dayKey(Date.now())+".json",JSON.stringify(S),"application/json"); };
 $("restore-file").onchange=function(e){
   var f=e.target.files[0]; if(!f) return; var rd=new FileReader();
-  rd.onload=function(){ try{ var o=JSON.parse(rd.result); if(!o||!Array.isArray(o.sessions)) throw 0; var snap=JSON.stringify(S); S=normalize(o); commit(); toast("Copia restaurada",snap); }catch(x){ toast("Ese archivo no es una copia de Currómetro."); } e.target.value=""; };
+  rd.onload=function(){
+    var o; e.target.value="";
+    try{ o=JSON.parse(rd.result); if(!o||!Array.isArray(o.sessions)) throw 0; }catch(x){ toast("Ese archivo no es una copia de Currómetro."); return; }
+    // Restoring replaces everything: say what the file holds and ask first.
+    var dd={}; o.sessions.forEach(function(s){ if(s && s.start) dd[dayKey(s.start)]=1; }); var n=Object.keys(dd).length;
+    showSheet('<div><h1 style="font-size:24px">¿Restaurar esta copia?</h1><p class="sub">Tiene '+n+(n===1?' día':' días')+' con horas. Sustituye todo lo que hay ahora en este móvil.</p></div>'+
+      '<div class="sheet-actions"><button class="btn alt" id="r-no">Cancelar</button><button class="btn main" id="r-yes">Restaurar</button></div>');
+    $("r-no").onclick=closeSheet;
+    $("r-yes").onclick=function(){ var snap=JSON.stringify(S); S=normalize(o); closeSheet(); commit(); toast("Copia restaurada",snap,true); };
+  };
   rd.readAsText(f);
 };
 $("wipe").onclick=function(){
-  showSheet('<h1 style="font-size:24px">¿Borrar todo?</h1><p class="sub">Se eliminan todas tus horas de este móvil. Si quieres conservarlas, haz antes una copia de seguridad.</p><div class="sheet-actions"><button class="btn alt" id="w-no">Cancelar</button><button class="btn main" id="w-yes" style="background:var(--neg);color:#fff;box-shadow:none">Borrar todo</button></div>');
+  showSheet('<h1 style="font-size:24px">¿Borrar todo?</h1><p class="sub">Se eliminan todas tus horas de este móvil. Si quieres conservarlas, haz antes una copia de seguridad.</p>'+
+    '<button class="btn-s" id="w-copy">Hacer copia primero <span class="sub">JSON</span></button>'+
+    '<div class="sheet-actions"><button class="btn alt" id="w-no">Cancelar</button><button class="btn main" id="w-yes" style="background:var(--neg);color:#fff;box-shadow:none">Borrar todo</button></div>');
+  $("w-copy").onclick=function(){ $("backup").onclick(); };
   $("w-no").onclick=closeSheet;
-  $("w-yes").onclick=function(){ var snap=JSON.stringify(S); S=defaults(); closeSheet(); commit(); toast("Datos borrados",snap); };
+  $("w-yes").onclick=function(){ var snap=JSON.stringify(S); S=defaults(); closeSheet(); commit(); toast("Datos borrados",snap,true); };
 };
 
 /* ---------- nav ---------- */
