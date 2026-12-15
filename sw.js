@@ -1,5 +1,5 @@
 // Sube la versión cada vez que cambies archivos, para que los móviles se actualicen.
-const CACHE = "currometro-v13";
+const CACHE = "currometro-v14";
 const ASSETS = ["./", "./index.html", "./manifest.webmanifest", "./favicon.svg", "./icon-192.png", "./icon-512.png", "./icon-maskable-512.png", "./apple-touch-icon.png"];
 
 self.addEventListener("install", e => {

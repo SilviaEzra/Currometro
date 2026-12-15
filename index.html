@@ -40,6 +40,7 @@
   --logo-face:#FFFFFF;   /* clock face of the logo: white on light, black on dark (Silvia's two versions) */
   --logo-hand:#0D0D0D;
   --soft:#FFF4BF;
+  --pause-dot:#0D0D0D;
   --pos:#1E8A57;
   --neg:#B4372B;
   --orb:.42;
@@ -52,14 +53,14 @@
 @media (prefers-color-scheme: dark){
   :root:not([data-theme="light"]){
     --bg:#0E0E0D; --glass:rgba(30,30,28,.74); --surface:#1B1B19; --ink:#F1EFE9; --muted:#9B9992; --line:#2F2F2C;
-    --hero:#000000; --hero-ink:#F3F1EB; --hero-muted:#85837C; --hero-edge:#34342F; --soft:#3A3210; --pos:#4CC98A; --neg:#F07A6C; --orb:.16;
+    --hero:#000000; --hero-ink:#F3F1EB; --hero-muted:#85837C; --hero-edge:#34342F; --soft:#2C2A25; --pause-dot:#FFD200; --pos:#4CC98A; --neg:#F07A6C; --orb:.16;
     --logo-face:#0D0D0D; --logo-hand:#FFD200;
     color-scheme:dark;
   }
 }
 :root[data-theme="dark"]{
   --bg:#0E0E0D; --glass:rgba(30,30,28,.74); --surface:#1B1B19; --ink:#F1EFE9; --muted:#9B9992; --line:#2F2F2C;
-  --hero:#000000; --hero-ink:#F3F1EB; --hero-muted:#85837C; --hero-edge:#34342F; --soft:#3A3210; --pos:#4CC98A; --neg:#F07A6C; --orb:.16;
+  --hero:#000000; --hero-ink:#F3F1EB; --hero-muted:#85837C; --hero-edge:#34342F; --soft:#2C2A25; --pause-dot:#FFD200; --pos:#4CC98A; --neg:#F07A6C; --orb:.16;
   --logo-face:#0D0D0D; --logo-hand:#FFD200;
   color-scheme:dark;
 }
@@ -118,8 +119,8 @@ h2{font-size:15px;font-weight:500;color:var(--muted)}
 .pill.work{background:var(--hero);color:var(--hero-ink);border-color:var(--hero-edge)}
 .pill.work i{background:var(--accent);animation:blink 1.4s ease-in-out infinite}
 .pill.pause{background:var(--soft);border-color:transparent;color:var(--ink)}
-.pill.pause i{background:var(--ink)}
-@keyframes blink{50%{opacity:.25}}
+.pill.pause i{background:var(--pause-dot)}
+@keyframes blink{50%{transform:scale(.5)}}   /* pulse in size, not opacity: a faded yellow on black looks olive */
 
 /* hero + odometer */
 .hero{background:var(--hero);color:var(--hero-ink);border:1px solid var(--hero-edge);border-radius:26px;padding:18px 18px 18px;display:flex;flex-direction:column;gap:14px;
