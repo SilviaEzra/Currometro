@@ -601,12 +601,15 @@ function yearExtras(y){ return extrasSum(function(k,x){ return k.slice(0,4)===St
 /* ---------- actions ---------- */
 var undoSnap=null, toastTimer=null, sheetGuard=null, sheetRefresh=null;
 function act(kind){
-  var snap=JSON.stringify(S), now=Date.now(), o=openSession(), msg="";
+  var snap=JSON.stringify(S), now=Date.now(), o=openSession(), msg="", wasDemo=false;
+  if(S.demo){ var keep={targets:S.targets,profile:S.profile,dieta:S.dieta}; S=defaults(); S.targets=keep.targets; S.profile=keep.profile; S.dieta=keep.dieta; o=null; wasDemo=true; }
   if(kind==="in"||kind==="resume"){ if(!o) S.sessions.push({id:uid(),start:now,end:null}); S.paused=false; msg=kind==="in" ? "Entrada fichada a las "+clock(now)+". A por ello." : "De vuelta a las "+clock(now)+"."; }
+  else if(wasDemo){ S.paused=false; }
   else if(kind==="pause"){ if(o) o.end=now; S.paused=true; msg="Pausa desde las "+clock(now)+". Disfrútala."; }
   else if(kind==="out"){ if(o) o.end=now; S.paused=false; msg="Salida a las "+clock(now)+". Hasta mañana."; }
   try{ if(navigator.vibrate) navigator.vibrate(18); }catch(e){}
-  commit(); toast(msg,snap);
+  if(wasDemo) msg=(kind==="in"||kind==="resume") ? "Entrada fichada a las "+clock(now)+". He quitado los datos de ejemplo: desde ahora todo es tuyo." : "He quitado los datos de ejemplo. Pulsa «Entrar» cuando empieces.";
+  commit(); toast(msg,snap,wasDemo);
 }
 function commit(){ save(); render(); }
 /* Undo stays 10 s (20 s after wiping or restoring) and waits while the toast is touched or focused. */
@@ -660,8 +663,8 @@ function bindForgot(o){
 function isStale(o,now){ return !!o && !o.longOk && now-o.start>14*3600000; }
 function renderHoy(){
   var now=Date.now(), k=dayKey(now), st=status(), w=dayWorked(k,now), tg=target(now), ty=dayType(k);
-  put($("demo-banner"), S.demo ? '<div class="banner"><span>Son datos de ejemplo para que veas cómo va.</span><button class="go" id="clear-demo">Empezar de cero<i>'+ARROW+'</i></button></div>' : "", function(){
-    if(S.demo) $("clear-demo").onclick=function(){ S=defaults(); commit(); toast("Todo limpio. Pulsa «Entrar» cuando empieces."); };
+  put($("demo-banner"), S.demo ? '<div class="banner"><span>Son datos de ejemplo para que veas cómo va. Se quitan solos al pulsar Entrar, Pausa o Salir.</span><button class="go" id="clear-demo">Empezar de cero<i>'+ARROW+'</i></button></div>' : "", function(){
+    if(S.demo) $("clear-demo").onclick=function(){ var snap=JSON.stringify(S); S=defaults(); commit(); toast("Todo limpio. Pulsa «Entrar» cuando empieces.",snap,true); };
   });
   var d=new Date(now);
   put($("today-date"),cap(DOWL[d.getDay()])+' <span>'+d.getDate()+' '+MONTHS[d.getMonth()].slice(0,3)+'</span>');
@@ -810,6 +813,7 @@ function renderRes(){
 
 /* ---------- AJUSTES ---------- */
 /* Changing the jornada must not rewrite months already closed: ask from when it applies (once a day). */
+var tgFrom=null; // answer to «¿Desde cuándo?», remembered until the app is reopened
 function setTarget(i,min){
   if(S.targets[i]===min){ renderAj(); return; }
   var today=dayKey(Date.now()), hs=S.targetHist, past=S.sessions.some(function(s){ return s.start<startOfDay(Date.now()); });
@@ -817,8 +821,10 @@ function setTarget(i,min){
     var snap=JSON.stringify(S), old=S.targets.slice();
     if(fromToday){ if(!(hs.length && hs[hs.length-1].until===today)) hs.push({until:today,t:old}); }
     else S.targetHist=[];
-    S.targets[i]=min; closeSheet(); commit(); toast(fromToday?"Jornada guardada desde hoy.":"Jornada guardada para todos los días.",snap);
+    tgFrom=fromToday; S.targets[i]=min; closeSheet(); commit();
+    toast(cap(DOWL[i])+": "+(min?hm(min*60000)+" h":"no trabajas")+(fromToday?", desde hoy.":", para todos los días."),snap);
   };
+  if(tgFrom!==null){ apply(tgFrom); return; }
   if(!past || (hs.length && hs[hs.length-1].until===today)){ apply(true); return; }
   showSheet('<div><h1 style="font-size:24px">¿Desde cuándo vale tu nueva jornada?</h1><p class="sub">Si es desde hoy, los días que ya pasaron se quedan con la jornada de antes y tus saldos y PDF no cambian.</p></div>'+
     '<div class="stack"><button class="btn main" id="tg-today">Desde hoy</button><button class="btn alt" id="tg-all">Desde siempre</button></div>'+
@@ -834,10 +840,14 @@ function renderAj(){
   $("install-note").innerHTML = inst ? "Tus datos se quedan solo en este móvil." :
     "<b>La app no está instalada.</b> Sin instalar, el navegador puede borrar tus datos si no la usas en un tiempo. Para instalarla: en iPhone, Safari › Compartir › «Añadir a pantalla de inicio»; en Android, Chrome › menú › «Instalar aplicación».";
   var order=[1,2,3,4,5,6,0], h="";
-  order.forEach(function(i){ h+='<label for="tg-'+i+'">'+DOW[i]+'<input id="tg-'+i+'" type="number" inputmode="decimal" min="0" max="24" step="0.25" value="'+(Math.round(S.targets[i]/60*100)/100)+'"></label>'; });
+  order.forEach(function(i){ h+='<label for="tg-'+i+'">'+DOW[i]+'<input id="tg-'+i+'" type="text" inputmode="decimal" autocomplete="off" placeholder="0:00" value="'+hm(S.targets[i]*60000)+'"></label>'; });
   $("targets").innerHTML=h;
-  $("targets-total").innerHTML='Total semanal: <b>'+dur(S.targets.reduce(function(a,b){ return a+b; },0)*60000)+'</b>. Pon 0 en los días que no trabajas.';
-  order.forEach(function(i){ $("tg-"+i).onchange=function(e){ var v=parseFloat(String(e.target.value).replace(",",".")); if(isNaN(v)||v<0) v=0; if(v>24) v=24; setTarget(i,Math.round(v*60)); }; });
+  $("targets-total").innerHTML='Total semanal: <b>'+dur(S.targets.reduce(function(a,b){ return a+b; },0)*60000)+'</b>. Escríbela como 7:30 (o 7,5). Pon 0 en los días que no trabajas.';
+  order.forEach(function(i){ $("tg-"+i).onchange=function(e){
+    var raw=String(e.target.value).trim(), ms=raw===""?0:parseDur(raw);
+    if(ms==null||ms>24*3600000){ e.target.value=hm(S.targets[i]*60000); toast("Escribe la jornada como 7:30 o 7,5."); return; }
+    setTarget(i,Math.round(ms/60000));
+  }; });
   $("mod-dieta").checked=!!S.dieta.on; $("dieta-cfg").hidden=!S.dieta.on;
   $("mod-dieta").onchange=function(e){ S.dieta.on=e.target.checked; commit(); };
   $("d-imp").value=S.dieta.importe; $("d-km").value=S.dieta.kmMin; $("d-ekm").value=S.dieta.eurKm;

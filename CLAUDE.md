@@ -24,7 +24,8 @@ Lema: «Que no te cuelen ni una». Primera usuaria: una trabajadora del sector v
 - `trips[YYYY-MM-DD] = {km, dieta}`: `dieta` null = automática según `dieta.kmMin`; true/false = forzada.
 - `dieta = {on, importe, kmMin, eurKm}`: módulo opcional de dietas y kilómetros (12 € por dieta por defecto).
 - `profile = {name}`: nombre opcional del trabajador; sale en el PDF.
-- `notes`, `demo` (datos de ejemplo hasta que se pulsa «Empezar de cero»).
+- `notes`, `demo` (datos de ejemplo hasta que se pulsa «Empezar de cero» o el primer Entrar/Pausa/Salir, que los quita conservando jornada, nombre y dietas; ambos con «Deshacer»).
+- La jornada se escribe en Ajustes como h:mm (o 7,5) con `parseDur`; la respuesta a «¿Desde cuándo?» se recuerda hasta cerrar la app (`tgFrom`).
 
 ## Reglas de cálculo
 - Saldo = trabajado − previsto, solo **hasta ayer** (el día en curso no penaliza).
