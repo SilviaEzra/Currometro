@@ -1,0 +1,45 @@
+# Currómetro
+
+App móvil (PWA) para que los trabajadores lleven su propio registro de horas. Es independiente de la empresa: los datos son del usuario y se quedan en su móvil.
+Lema: «Que no te cuelen ni una». Primera usuaria: una trabajadora del sector veterinario (convenio estatal de centros y servicios veterinarios).
+
+## Cómo está hecha
+- `index.html`: toda la app en un único archivo (HTML + CSS + JS, sin frameworks ni build).
+- `manifest.webmanifest` + iconos PNG: instalación en el móvil.
+- `sw.js`: funciona sin conexión. **Cada vez que cambies archivos, sube la versión de `CACHE`** (p. ej. `currometro-v5` → `currometro-v6`) o los móviles no recogerán los cambios.
+- Se publica con GitHub Pages (rama `main`, carpeta raíz).
+- Los datos viven en `localStorage`, clave `currometro.v1`. Si no existe, se migran desde `mis-horas.v1` (el nombre antiguo). Ningún cambio puede perder datos ya guardados: añade campos con valores por defecto en `defaults()` y `normalize()`.
+
+## Modelo de datos (`S`)
+- `sessions`: tramos `{id, start, end}` en ms; `end: null` = tramo en curso. Un día se asigna por la fecha de entrada.
+- `paused`: si la última salida fue una pausa.
+- `targets[0..6]`: minutos de jornada por día de la semana (0 = domingo).
+- `days[YYYY-MM-DD] = {type}`: festivo, vacaciones, baja o libre (su jornada prevista pasa a 0).
+- `extras[YYYY-MM-DD] = {min, status}`: horas extra marcadas por el usuario; estados pendiente, pagada o compensada.
+- `trips[YYYY-MM-DD] = {km, dieta}`: `dieta` null = automática según `dieta.kmMin`; true/false = forzada.
+- `dieta = {on, importe, kmMin, eurKm}`: módulo opcional de dietas y kilómetros (12 € por dieta por defecto).
+- `notes`, `demo` (datos de ejemplo hasta que se pulsa «Empezar de cero»).
+
+## Reglas de cálculo
+- Saldo = trabajado − previsto, solo **hasta ayer** (el día en curso no penaliza).
+- Un día laborable pasado sin tramos y sin tipo especial cuenta como «sin apuntar».
+- Superar la jornada es **exceso**, no hora extra. Solo es hora extra lo que el usuario marca como tal.
+- Límite legal de 80 h extra al año (art. 35 del Estatuto de los Trabajadores), sin contar las compensadas con descanso.
+- Exportación CSV con `;` y coma decimal (para Excel en español), con resumen al final.
+
+## Diseño (decidido con Silvia, diseñadora)
+- Tipografía única: **Urbanist**. Números grandes en peso fino (200–300), texto 400–500, como máximo 600. Nada de etiquetas en MAYÚSCULAS espaciadas: usa mayúscula solo al principio.
+- Colores: negro `#0D0D0D` y amarillo intenso `#FFD200` sobre grises cálidos (`#ECEAE4`). El amarillo solo para lo importante: anillo, botón principal, lo que te deben y el día de hoy.
+- Pantalla Hoy: tarjeta negra con **anillo** de progreso de la jornada (horas en el centro, «faltan X» debajo, entrada y salida aproximada). Botones en píldora. Al tocar el anillo se abren los tramos para corregirlos.
+- Estilo sencillo y elegante: tarjetas blancas lisas, sin brillos ni efecto cristal, sin información repetida. Ante la duda, simplificar.
+- Modo claro y oscuro con las mismas variables CSS (`:root`, `prefers-color-scheme`, `[data-theme]`).
+- Tono: cercano y un poco gamberro en los textos («Currando», «Ni uno se escapa»). Los números, siempre serios y claros.
+- El logo lo está diseñando Silvia: no lo cambies sin que lo pida.
+
+## Pendiente / ideas
+- Horario habitual (hora prevista de entrada y salida) para avisos y para rellenar más rápido.
+- Gráfico de evolución semanal.
+- Futuro (no ahora): asistente con el Estatuto y los convenios, revisión de nóminas. Necesitará servidor; los datos de horas deben seguir en el móvil.
+
+## Para probar
+Abre `index.html` con un servidor local (p. ej. la extensión Live Server de VS Code) y usa las herramientas de desarrollo en vista de móvil (390 × 844). El service worker solo se activa con https o localhost.
