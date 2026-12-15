@@ -77,6 +77,7 @@ button{cursor:pointer}
 main{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;position:relative;z-index:1;
   padding:calc(env(safe-area-inset-top) + 14px) max(var(--gut), env(safe-area-inset-right)) 28px max(var(--gut), env(safe-area-inset-left))}
 .view{display:flex;flex-direction:column;gap:16px;max-width:520px;margin:0 auto}
+[hidden]{display:none!important}
 .view[hidden]{display:none}
 
 /* type */
@@ -573,17 +574,20 @@ try{ if(navigator.storage && navigator.storage.persist) navigator.storage.persis
 var IDX={};
 function reindex(){ IDX={}; S.sessions.sort(function(a,b){ return a.start-b.start; }); S.sessions.forEach(function(s){ var k=dayKey(s.start); (IDX[k]=IDX[k]||[]).push(s); }); }
 function daySessions(k){ return IDX[k]||[]; }
-function dayWorked(k,now){ now=now||Date.now(); return daySessions(k).reduce(function(a,s){ return a+((s.end==null?now:s.end)-s.start); },0); }
+/* end used for counting: an open session counts up to now, but one left open over 14 h counts only its jornada until it is closed */
+function sessEnd(s,now){ if(s.end!=null) return s.end; now=now||Date.now(); if(isStale(s,now)) return Math.min(now, s.start+((targetsFor(s.start)[new Date(s.start).getDay()]||480)*60000)); return now; }
+function dayWorked(k,now){ now=now||Date.now(); return daySessions(k).reduce(function(a,s){ return a+(sessEnd(s,now)-s.start); },0); }
 function dayType(k){ return S.days[k] && S.days[k].type || "normal"; }
 /* targetHist = [{until:"YYYY-MM-DD", t:[7 values]}], oldest first: the jornada that applied before each change */
 function targetsFor(t){ var k=dayKey(t), hs=S.targetHist; for(var i=0;i<hs.length;i++) if(k<hs[i].until) return hs[i].t; return S.targets; }
 function target(t){ if(dayType(dayKey(t))!=="normal") return 0; return (targetsFor(t)[new Date(t).getDay()]||0)*60000; }
 function excess(k){ return Math.max(0, dayWorked(k)-target(fromKey(k))); }
-function isMissing(k){ var t=fromKey(k); return t<startOfDay(Date.now()) && target(t)>0 && !daySessions(k).length; }
+function firstDay(){ return S.sessions.length ? startOfDay(S.sessions[0].start) : startOfDay(Date.now()); }
+function isMissing(k){ var t=fromKey(k); return t>=firstDay() && t<startOfDay(Date.now()) && target(t)>0 && !daySessions(k).length; }
 function openSession(){ for(var i=0;i<S.sessions.length;i++) if(S.sessions[i].end==null) return S.sessions[i]; return null; }
 function lastEnded(){ var m=null; S.sessions.forEach(function(s){ if(s.end!=null && (!m||s.end>m.end)) m=s; }); return m; }
 function status(){ if(openSession()) return "work"; if(S.paused){ var l=lastEnded(); if(l && dayKey(l.start)===dayKey(Date.now())) return "pause"; } return "out"; }
-function balance(from,to){ var lim=Math.min(to,startOfDay(Date.now())), sum=0; for(var d=from; d<lim; d=addDays(d,1)) sum+=dayWorked(dayKey(d))-target(d); return sum; }
+function balance(from,to){ var lim=Math.min(to,startOfDay(Date.now())), sum=0; for(var d=Math.max(from,firstDay()); d<lim; d=addDays(d,1)) sum+=dayWorked(dayKey(d))-target(d); return sum; }
 function missingIn(from,to){ var out=[], lim=Math.min(to,startOfDay(Date.now())); for(var d=from; d<lim; d=addDays(d,1)){ var k=dayKey(d); if(isMissing(k)) out.push(k); } return out; }
 function trip(k){ return S.trips[k]||null; }
 function kmDay(k){ var t=trip(k); return t && t.km>0 ? t.km : 0; }
@@ -648,6 +652,7 @@ function bindForgot(o){
     if(!m){ inp.setAttribute("aria-invalid","true"); $("fg-err").textContent="Pon la hora a la que saliste."; return; }
     var d=new Date(o.start); d.setHours(+m[1],+m[2],0,0); var end=d.getTime(); if(end<=o.start) end=addDays(end,1);
     if(end>Date.now()){ inp.setAttribute("aria-invalid","true"); $("fg-err").textContent="Esa hora aún no ha llegado."; return; }
+    if(end-o.start>12*3600000 && bindForgot.ok!==end){ bindForgot.ok=end; inp.setAttribute("aria-invalid","true"); $("fg-err").textContent="Serían "+hm(end-o.start)+" h seguidas. Si es así, pulsa otra vez «Guardar salida»."; return; }
     var snap=JSON.stringify(S); o.end=end; o.manual=true; S.paused=false; commit(); toast("Salida guardada a las "+clock(end)+".",snap);
   };
   $("fg-keep").onclick=function(){ var snap=JSON.stringify(S); o.longOk=true; commit(); toast("Vale, sigues currando.",snap); };
@@ -661,9 +666,11 @@ function renderHoy(){
   var d=new Date(now);
   put($("today-date"),cap(DOWL[d.getDay()])+' <span>'+d.getDate()+' '+MONTHS[d.getMonth()].slice(0,3)+'</span>');
   var ss=daySessions(k);
-  $("today-sub").textContent = ty!=="normal" ? TYPES[ty]+". Si trabajas, todo cuenta como exceso." : ss.length ? "" : (tg ? "Aún no has fichado" : "Hoy no tienes jornada");
+  var stale=isStale(openSession(),now);
+  // "Aún no has fichado" is already said under the ring; this line is only for special days
+  $("today-sub").textContent = stale ? "" : ty!=="normal" ? TYPES[ty]+". Si trabajas, todo cuenta como exceso." : "";
   $("today-sub").hidden = !$("today-sub").textContent;
-  var pill=$("pill"), ptxt= st==="work"?"Currando":st==="pause"?"En pausa":"Fuera"; pill.className="pill "+(st==="out"?"":st); if(pill.lastChild.textContent!==ptxt) pill.lastChild.textContent=ptxt;
+  var pill=$("pill"), ptxt= stale?"Sin cerrar":st==="work"?"Currando":st==="pause"?"En pausa":"Fuera"; pill.className="pill "+(stale?"pause":st==="out"?"":st); if(pill.lastChild.textContent!==ptxt) pill.lastChild.textContent=ptxt;
 
   var pct = tg ? Math.min(1,w/tg) : (w?1:0), ARC=490.1, ang=(135+270*pct)*Math.PI/180;
   var prg=$("ring-p"); prg.setAttribute("stroke-dasharray",(ARC*pct).toFixed(1)+" 654"); prg.style.opacity = pct>0 ? 1 : 0;
@@ -672,19 +679,19 @@ function renderHoy(){
   $("ring-h").classList.toggle("live", st==="work");
   $("ring-t").textContent=hm(w);
   // the pause is already shown in the status pill; the ring keeps saying what's left
-  $("ring-sub").textContent = !tg ? (w ? "todo cuenta como exceso" : "día libre") : w>=tg ? signed(w-tg)+" por encima" : "faltan "+hm(tg-w);
+  $("ring-sub").textContent = stale ? "cuenta solo tu jornada" : !tg ? (w ? "todo cuenta como exceso" : "día libre") : w>=tg ? signed(w-tg)+" por encima" : "faltan "+hm(tg-w);
   $("hero-goal").textContent = tg ? "Jornada de "+dur(tg) : "Sin jornada";
   var lastS=ss[ss.length-1], right="";
   if(st==="work" && tg && w<tg) right="Salida aprox. <b>"+clock(now+tg-w)+"</b>";
   else if(st==="pause" && lastS && lastS.end!=null) right="Pausa desde <b>"+clock(lastS.end)+"</b>";
   else if(lastS && lastS.end!=null) right="Salida <b>"+clock(lastS.end)+"</b>";
-  put($("hcap"), ss.length ? "<span>Entrada <b>"+clock(ss[0].start)+"</b></span><span>"+right+"</span>" : "<span>"+(tg?"Aún no has fichado":"Día libre. Que nadie te lo quite.")+"</span>");
+  if(stale) put($("hcap"),"<span>Cierra antes la salida pendiente</span>"); else put($("hcap"), ss.length ? "<span>Entrada <b>"+clock(ss[0].start)+"</b></span><span>"+right+"</span>" : "<span>"+(tg?"Aún no has fichado":"Día libre. Que nadie te lo quite.")+"</span>");
 
   var A=$("actions"), o=openSession(), html;
   if(isStale(o,now)) html=forgotHtml(o);
   else if(st==="out") html='<button class="btn main full" data-a="in">'+IC.in+'Entrar</button>';
   else if(st==="work") html='<button class="btn alt" data-a="pause">'+IC.pause+'Pausa</button><button class="btn main" data-a="out">'+IC.out+'Salir</button>';
-  else html='<button class="btn main" data-a="resume">'+IC.in+'Volver</button><button class="btn alt" data-a="out">'+IC.out+'Terminar</button>';
+  else html='<button class="btn alt" data-a="resume">'+IC.in+'Volver</button><button class="btn main" data-a="out">'+IC.out+'Salir</button>';
   put(A, html, function(){
     A.querySelectorAll("[data-a]").forEach(function(b){ b.onclick=function(){ act(b.dataset.a); }; });
     if(isStale(o,now)) bindForgot(o);
@@ -935,7 +942,7 @@ function drawEditor(ed){
     h+='<p class="note num">Total: <b>'+hm(worked)+'</b>'+(tgt?' de '+hm(tgt)+' previstas':'')+(ex>=60000?' · <b>'+signed(ex)+'</b> por encima':'')+'</p></div>';
     h+='<div class="box'+(ed.xOn?" on":"")+'"><label class="switch" for="ed-xon">Contar horas extra este día<input type="checkbox" id="ed-xon"'+(ed.xOn?" checked":"")+'></label>';
     if(ed.xOn){
-      h+='<label class="field" for="ed-xval">Horas extra (h:mm)<input id="ed-xval" type="text" inputmode="numeric" placeholder="'+hm(ex)+'" value="'+esc(ed.xVal||(ex?hm(ex):""))+'"></label>';
+      h+='<label class="field" for="ed-xval">Horas extra (1:30 o 1,5)<input id="ed-xval" type="text" inputmode="decimal" placeholder="'+hm(ex)+'" value="'+esc(ed.xVal||(ex?hm(ex):""))+'"></label>';
       h+='<div class="segc sm" id="ed-xst">'; Object.keys(XST).forEach(function(s){ h+='<button data-s="'+s+'" aria-pressed="'+(ed.xSt===s)+'">'+XST[s]+'</button>'; }); h+='</div>';
     }
     h+='</div>';
@@ -995,7 +1002,11 @@ function drawEditor(ed){
       out=out.map(function(o){ var p=was[o.id], same=p && p.start===o.start && p.end===o.end, n={id:o.id,start:o.start,end:o.end}; if(!same || p.manual) n.manual=true; return n; });
     }
     var xm=null;
-    if(!ed.future && ed.xOn){ xm=parseDur(ed.xVal); if(xm==null||xm<=0) return fail("Escribe las horas extra como 1:30.",["ed-xval"]); }
+    if(!ed.future && ed.xOn){
+      xm=parseDur(ed.xVal); if(xm==null||xm<=0) return fail("Escribe las horas extra como 1:30 o 1,5.",["ed-xval"]);
+      var wk=out.reduce(function(a,o){ return a+((o.end==null?Date.now():o.end)-o.start); },0);
+      if(xm>Math.max(wk,0)) return fail("Son más horas extra que las trabajadas ese día ("+hm(wk)+").",["ed-xval"]);
+    }
     var snap=JSON.stringify(S);
     if(!ed.future){
       var drop={}; daySessions(ed.k).forEach(function(s){ drop[s.id]=1; });
@@ -1068,8 +1079,8 @@ function csv(from,to){
     var dayCols=function(){ return [hm(target(t)), ss.length?hm(excess(k)):"", x?hm(x.min*60000):"", x?XST[x.status]:"", S.dieta.on&&kmDay(k)?num(kmDay(k)):"", S.dieta.on&&dietaDay(k)?e2(S.dieta.importe):"", S.notes[k]?'"'+S.notes[k].replace(/"/g,'""')+'"':""]; };
     if(!ss.length){ lines.push([k,DOWL[new Date(t).getDay()],ty,"","","","",""].concat(dayCols().slice(1),[""]).join(";")); return; }
     ss.forEach(function(s,i){
-      var e=s.end==null?now:s.end, d=e-s.start; tot+=d;
-      var base=[k,DOWL[new Date(t).getDay()],ty,clock(s.start),s.end==null?"en curso":clock(s.end),hm(d),(d/3600000).toFixed(2).replace(".",",")];
+      var e=sessEnd(s,now), d=e-s.start; tot+=d;
+      var base=[k,DOWL[new Date(t).getDay()],ty,clock(s.start),s.end==null?(isStale(s,now)?"sin cerrar":"en curso"):clock(s.end),hm(d),(d/3600000).toFixed(2).replace(".",",")];
       lines.push(base.concat(i===0?dayCols():["","","","","","",""],[s.manual?"sí":""]).join(";"));
     });
   });
@@ -1253,7 +1264,7 @@ function monthPdf(ms){
   for(var t=ms; t<=last; t=addDays(t,1)){
     var k=dayKey(t), ss=daySessions(k), ty=dayType(k), tg=target(t), w=dayWorked(k,now), x=S.extras[k], lines, lc=null;
     if(ss.length){
-      lines=pdfWrap(ss.map(function(s){ return clock(s.start)+"–"+(s.end==null?"en curso":clock(s.end))+(s.manual?"*":""); }).join(", "),cols[1].w-2*PAD,1,FS,", ");
+      lines=pdfWrap(ss.map(function(s){ return clock(s.start)+"–"+(s.end==null?(isStale(s,now)?"sin cerrar":"en curso"):clock(s.end))+(s.manual?"*":""); }).join(", "),cols[1].w-2*PAD,1,FS,", ");
       if(ty!=="normal") lines.unshift(TYPES[ty]);
     } else if(ty!=="normal") lines=[TYPES[ty]];
     else if(isMissing(k)){ lines=["Sin apuntar"]; lc=RED; }

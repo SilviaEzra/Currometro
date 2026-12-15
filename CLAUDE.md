@@ -28,7 +28,8 @@ Lema: «Que no te cuelen ni una». Primera usuaria: una trabajadora del sector v
 
 ## Reglas de cálculo
 - Saldo = trabajado − previsto, solo **hasta ayer** (el día en curso no penaliza).
-- Un día laborable pasado sin tramos y sin tipo especial cuenta como «sin apuntar».
+- Un día laborable pasado sin tramos y sin tipo especial cuenta como «sin apuntar», pero solo desde el día del primer tramo (`firstDay()`); lo anterior no cuenta en el saldo.
+- Un tramo abierto más de 14 h («sin cerrar») cuenta solo la jornada de ese día hasta que se cierra (`sessEnd`).
 - Superar la jornada es **exceso**, no hora extra. Solo es hora extra lo que el usuario marca como tal.
 - Límite legal de 80 h extra al año (art. 35 del Estatuto de los Trabajadores), sin contar las compensadas con descanso.
 - Exportación principal: **PDF de un mes** (por defecto el mes anterior, el de la nómina), generado en la propia app sin librerías (`monthPdf`): tabla día a día, totales, resumen, explicación exceso/hora extra y zona de firmas. Se comparte con el menú del móvil o se descarga.
