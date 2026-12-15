@@ -1,5 +1,7 @@
 // Sube la versión cada vez que cambies archivos, para que los móviles se actualicen.
-const CACHE = "currometro-v17";
+const CACHE = "currometro-v18";
+// Con poca cobertura, si la red tarda más de esto se abre la copia guardada (y se actualiza por detrás).
+const NET_WAIT = 1500;
 const ASSETS = ["./", "./index.html", "./manifest.webmanifest", "./favicon.svg", "./icon-192.png", "./icon-512.png", "./icon-maskable-512.png", "./apple-touch-icon.png"];
 
 self.addEventListener("install", e => {
@@ -13,11 +15,19 @@ self.addEventListener("activate", e => {
 self.addEventListener("fetch", e => {
   const req = e.request;
   if (req.method !== "GET") return;
-  // La app: primero la red (para recibir actualizaciones), si no hay conexión, la copia guardada.
+  // La app: primero la red (para recibir actualizaciones). Si no hay conexión, o la red tarda,
+  // la copia guardada; la descarga sigue y deja la versión nueva para la próxima vez.
   if (req.mode === "navigate") {
-    e.respondWith(fetch(req).then(res => {
-      const copy = res.clone(); caches.open(CACHE).then(c => c.put("./index.html", copy)); return res;
-    }).catch(() => caches.match("./index.html")));
+    const net = fetch(req).then(res => {
+      if (res.ok) { const copy = res.clone(); caches.open(CACHE).then(c => c.put("./index.html", copy)); }
+      return res;
+    });
+    e.waitUntil(net.catch(() => {}));
+    e.respondWith(caches.match("./index.html").then(cached => {
+      if (!cached) return net;
+      const slow = new Promise(r => setTimeout(() => r(cached), NET_WAIT));
+      return Promise.race([net.catch(() => cached), slow]);
+    }));
     return;
   }
   // Resto (iconos, fuentes): primero la copia guardada.

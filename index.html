@@ -316,6 +316,7 @@ nav.tabs button[aria-current="page"] .ic{background:var(--hero);color:var(--acce
 .sheet-actions .btn{min-height:54px;font-size:17px}
 .sheet-actions.one{grid-template-columns:1fr}
 .err{color:var(--neg);font-size:14px;font-weight:500;margin:0}
+.note.warn b{color:var(--neg);font-weight:600}
 .err:empty{display:none}
 textarea.out{width:100%;min-height:170px;font-size:13px;padding:10px;border-radius:12px;border:1.5px solid var(--line);background:var(--surface);color:var(--ink)}
 .xrow{display:flex;flex-direction:column;gap:8px;padding:12px 16px}
@@ -371,6 +372,7 @@ body.has-toast main{padding-bottom:110px}
     <div class="actions" id="actions"></div>
     <button class="link" id="edit-today" style="align-self:center;margin-top:-6px;color:var(--muted);font-size:15px">Corregir horas de hoy</button>
     <div id="miss-alert"></div>
+    <div id="bk-alert"></div>
     <div class="glass card trip" id="trip-card">
       <div class="t"><h2>Kilómetros de hoy</h2><span id="trip-sub" class="sub"></span></div>
       <label class="kmbox" for="km-today"><input id="km-today" type="number" inputmode="decimal" min="0" step="1" placeholder="0" aria-label="Kilómetros recorridos hoy"><span>km</span></label>
@@ -444,11 +446,12 @@ body.has-toast main{padding-bottom:110px}
       <label class="field" for="p-name">Tu nombre (sale en el PDF)<input id="p-name" type="text" autocomplete="name" maxlength="80" placeholder="Opcional"></label>
       <button class="btn-s" id="exp-month">Exportar un mes <span class="sub">PDF</span></button>
       <button class="btn-s" id="exp-all">Exportar todo <span class="sub">CSV</span></button>
+      <p class="note" id="bk-status" style="padding:0 2px"></p>
       <button class="btn-s" id="backup">Hacer copia de seguridad <span class="sub">JSON</span></button>
       <button class="btn-s" id="restore">Restaurar una copia <span class="sub">JSON</span></button>
       <input type="file" id="restore-file" accept="application/json,.json" hidden>
     </div>
-    <p class="note" style="padding:0 4px">Tus datos se quedan solo en este móvil. Para instalar la app: en iPhone, Safari › Compartir › «Añadir a pantalla de inicio»; en Android, Chrome › menú › «Instalar aplicación».</p>
+    <p class="note" id="install-note" style="padding:0 4px">Tus datos se quedan solo en este móvil. Para instalar la app: en iPhone, Safari › Compartir › «Añadir a pantalla de inicio»; en Android, Chrome › menú › «Instalar aplicación».</p>
     <button class="btn-s danger" id="wipe">Borrar todos los datos</button>
     <div class="foot"><svg class="logo" viewBox="444 338 319 150" role="img" aria-label="Currómetro"><title>Currómetro</title><path class="lg-l" d="m447.47,388.31c.12-7.47,2.88-17.59,8.99-22.71,8.85-7.6,21.14-5.43,30.77-.15l.05,13.95c-5.44-3.23-17.68-8.64-23.36,3.68-2.79,6.07-.73,17.98,8.26,18.12,5.13.08,10.68-3.88,14.22-5.9l5.91,13.05c-21.28,14.42-45.24,4.69-44.85-20.04Z"/><path class="lg-l" d="m508.4,411.18c-27.24-1.32-14.66-46.2-13.79-55.82l13.19,2.01c-1.78,16.08-8.52,38.46,7.4,38.71,12.5.2,6.11-28.42,6.38-34l14.13-.14,4.81,49.47c-.9.17-10,1.1-10.54.92l-3.33-11.39c-5.32,6.66-9.51,10.11-18.24,10.24Z"/><path class="lg-l" d="m541.49,354.93v-.36c15.75-5.6,45.62-6.04,44.18,17.15-.48,8-4.31,10.82-12.35,13.03,1.75,3.09,9.01,22.09,11.22,25.01v.27c-13.44,1.86-13.89,1.85-14.07,1.85l-12.14-23.13,1.87,24.41v.18s-14.79,1.75-14.79,1.75l-3.92-60.16Zm15.33,20.93c5.75.27,18.45-.52,14.8-8.86-2.43-5.53-10.62-5.65-16.31-3.94l1.51,12.8Z"/><path class="lg-l" d="m596.26,351.65l.08-.35c16.58-2.08,45.85,3.94,39.44,26.28-2.2,7.71-6.54,9.64-14.87,10.06,1.04,3.39,4.04,23.52,5.56,26.84l-.06.26c-13.52-1.08-13.96-1.19-14.13-1.23l-6.87-25.21-3.44,24.24-.04.18-14.81-1.48,9.15-59.59Zm10.45,23.75c5.56,1.5,18.13,3.47,16.36-5.46-1.18-5.92-9.15-7.81-15.08-7.37l-1.29,12.82Z"/><path class="lg-l" d="m497.25,444.06l-7.28,22.38-15.19-.87-9.69-18.86-3.99,30.71c0,.09-8.28.5-15.03.13l7.75-58.36,12.24-.35c.7,1.45,14.79,26.59,16.39,27.7l6.22-23.56,20.08-1.04,10.4,54.41-13.98,2.48-7.91-34.76Z"/><path class="lg-l" d="m518.02,421.54s.36-.17,31.33-1.49l1.23,13.33-18.53-.02.67,9.19,11.78.36-.2,12.59-10.52-.16,1.62,11.81c1.98.03,18.17.1,19.25.3l.62,12.07-32.8,3.09-4.44-61.07Z"/><path class="lg-l" d="m565.18,483.72l1.31-49.1-12.59-.47.94-14.2,39.37,2.41-1.3,14.37-11.32-.81-.47,47.59-15.93.2Z"/><path class="lg-l" d="m597.73,425.18v-.36c15.77-5.54,45.65-5.84,44.11,17.34-.52,8-4.35,10.8-12.4,12.98,1.74,3.09,8.92,22.13,11.11,25.05v.27c-13.45,1.8-13.9,1.79-14.08,1.79l-12.05-23.18,1.77,24.42v.18s-14.79,1.69-14.79,1.69l-3.67-60.18Zm15.24,21c5.75.29,18.45-.44,14.84-8.79-2.41-5.54-10.59-5.7-16.3-4.01l1.46,12.81Z"/><path class="lg-y" d="M726.2 364.6 L736.9 351.4 L726.6 340.1 L715.3 356.6 Z"/><g transform="translate(-1.1 0)"><circle class="lg-f" cx="699" cy="413" r="33"/><path class="lg-y" d="m686.57,356.17c39.89,5.05,73.95,25.33,73.73,59.26-.43,40.84-29.94,62.83-59.67,64.51-29.3,1.47-43.69-15.38-53.64-42.03-18.26-48.9-9-87.88,39.58-81.73Zm14.49,90.25c34.86,0,36.79-61.58,1.07-65.97-16.68,0-34.88,6.91-35.31,27.64,0,17.59,18.84,38.33,34.24,38.33Z"/><path class="lg-h" d="M699.5 417 L699.5 392 M699.5 417 Q708.3 409.0 715.5 412"/></g></svg><span class="sub">Que no te cuelen ni una.</span><span class="copy">© 2026 Currómetro</span></div>
   </section>
@@ -502,12 +505,15 @@ var ARROW='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-wid
 
 /* ---------- state ---------- */
 function defaults(){ return {v:2, sessions:[], paused:false, notes:{}, targets:[0,480,480,480,480,480,0], demo:false,
-  trips:{}, dieta:{on:true, importe:12, kmMin:1, eurKm:0}, days:{}, extras:{}, profile:{name:""}}; }
+  trips:{}, dieta:{on:true, importe:12, kmMin:1, eurKm:0}, days:{}, extras:{}, profile:{name:""},
+  targetHist:[], lastBackup:null}; }
 function normalize(o){
   var s=Object.assign(defaults(),o);
   s.dieta=Object.assign(defaults().dieta,o.dieta||{});
   s.trips=s.trips||{}; s.days=s.days||{}; s.extras=s.extras||{}; s.notes=s.notes||{};
   s.profile=Object.assign({name:""},o.profile||{});
+  s.targetHist=Array.isArray(o.targetHist)?o.targetHist:[];
+  s.lastBackup=typeof o.lastBackup==="number"?o.lastBackup:null;
   return s;
 }
 function load(){
@@ -558,7 +564,9 @@ function reindex(){ IDX={}; S.sessions.sort(function(a,b){ return a.start-b.star
 function daySessions(k){ return IDX[k]||[]; }
 function dayWorked(k,now){ now=now||Date.now(); return daySessions(k).reduce(function(a,s){ return a+((s.end==null?now:s.end)-s.start); },0); }
 function dayType(k){ return S.days[k] && S.days[k].type || "normal"; }
-function target(t){ if(dayType(dayKey(t))!=="normal") return 0; return (S.targets[new Date(t).getDay()]||0)*60000; }
+/* targetHist = [{until:"YYYY-MM-DD", t:[7 values]}], oldest first: the jornada that applied before each change */
+function targetsFor(t){ var k=dayKey(t), hs=S.targetHist; for(var i=0;i<hs.length;i++) if(k<hs[i].until) return hs[i].t; return S.targets; }
+function target(t){ if(dayType(dayKey(t))!=="normal") return 0; return (targetsFor(t)[new Date(t).getDay()]||0)*60000; }
 function excess(k){ return Math.max(0, dayWorked(k)-target(fromKey(k))); }
 function isMissing(k){ var t=fromKey(k); return t<startOfDay(Date.now()) && target(t)>0 && !daySessions(k).length; }
 function openSession(){ for(var i=0;i<S.sessions.length;i++) if(S.sessions[i].end==null) return S.sessions[i]; return null; }
@@ -615,7 +623,7 @@ var IC={
 function put(el,html,bind){ if(el._html===html) return false; el._html=html; el.innerHTML=html; if(bind) bind(); return true; }
 /* F3: a clock-in left open for more than 14 h is almost surely a forgotten clock-out */
 function forgotHtml(o){
-  var tgt=(S.targets[new Date(o.start).getDay()]||480)*60000, guess=Math.min(o.start+tgt, Date.now()-60000);
+  var tgt=(targetsFor(o.start)[new Date(o.start).getDay()]||480)*60000, guess=Math.min(o.start+tgt, Date.now()-60000);
   return '<div class="forgot" role="group" aria-labelledby="fg-t"><p class="fg-t" id="fg-t">¿Se te olvidó fichar la salida?</p>'+
     '<p class="sub">Entraste el '+esc(longDate(o.start).toLowerCase())+' a las '+clock(o.start)+' y sigue abierto. Dinos a qué hora saliste.</p>'+
     '<label class="field" for="fg-time">Hora de salida<input id="fg-time" type="time" value="'+clock(guess)+'"></label>'+
@@ -629,7 +637,7 @@ function bindForgot(o){
     if(!m){ inp.setAttribute("aria-invalid","true"); $("fg-err").textContent="Pon la hora a la que saliste."; return; }
     var d=new Date(o.start); d.setHours(+m[1],+m[2],0,0); var end=d.getTime(); if(end<=o.start) end=addDays(end,1);
     if(end>Date.now()){ inp.setAttribute("aria-invalid","true"); $("fg-err").textContent="Esa hora aún no ha llegado."; return; }
-    var snap=JSON.stringify(S); o.end=end; S.paused=false; commit(); toast("Salida guardada a las "+clock(end)+".",snap);
+    var snap=JSON.stringify(S); o.end=end; o.manual=true; S.paused=false; commit(); toast("Salida guardada a las "+clock(end)+".",snap);
   };
   $("fg-keep").onclick=function(){ var snap=JSON.stringify(S); o.longOk=true; commit(); toast("Vale, sigues currando.",snap); };
 }
@@ -676,6 +684,10 @@ function renderHoy(){
     if(miss.length) $("miss-go").onclick=function(){ calMonth=monthStart(Date.now()); go("cal"); };
   });
 
+  var due=backupDue();
+  put($("bk-alert"), due ? '<div class="alert"><span>'+(S.lastBackup?"Tu última copia es de "+agoDays(S.lastBackup)+".":"Aún no has hecho ninguna copia de tus horas.")+'</span><button class="go" id="bk-go">Hacer copia<i>'+ARROW+'</i></button></div>' : "", function(){
+    if(due) $("bk-go").onclick=function(){ $("backup").onclick(); };
+  });
   $("trip-card").hidden=!S.dieta.on;
   if(S.dieta.on){
     var kmIn=$("km-today"), tk=kmDay(k);
@@ -767,12 +779,35 @@ function renderRes(){
 }
 
 /* ---------- AJUSTES ---------- */
+/* Changing the jornada must not rewrite months already closed: ask from when it applies (once a day). */
+function setTarget(i,min){
+  if(S.targets[i]===min){ renderAj(); return; }
+  var today=dayKey(Date.now()), hs=S.targetHist, past=S.sessions.some(function(s){ return s.start<startOfDay(Date.now()); });
+  var apply=function(fromToday){
+    var snap=JSON.stringify(S), old=S.targets.slice();
+    if(fromToday){ if(!(hs.length && hs[hs.length-1].until===today)) hs.push({until:today,t:old}); }
+    else S.targetHist=[];
+    S.targets[i]=min; closeSheet(); commit(); toast(fromToday?"Jornada guardada desde hoy.":"Jornada guardada para todos los días.",snap);
+  };
+  if(!past || (hs.length && hs[hs.length-1].until===today)){ apply(true); return; }
+  showSheet('<div><h1 style="font-size:24px">¿Desde cuándo vale tu nueva jornada?</h1><p class="sub">Si es desde hoy, los días que ya pasaron se quedan con la jornada de antes y tus saldos y PDF no cambian.</p></div>'+
+    '<div class="stack"><button class="btn main" id="tg-today">Desde hoy</button><button class="btn alt" id="tg-all">Desde siempre</button></div>'+
+    '<div class="sheet-actions one"><button class="btn alt" id="tg-cancel">Cancelar</button></div>');
+  $("tg-today").onclick=function(){ apply(true); };
+  $("tg-all").onclick=function(){ apply(false); };
+  $("tg-cancel").onclick=function(){ closeSheet(); renderAj(); };
+}
 function renderAj(){
+  $("bk-status").innerHTML = S.lastBackup ? "Última copia: <b>"+agoDays(S.lastBackup)+"</b>." : "<b>Aún no has hecho ninguna copia.</b> Si pierdes el móvil, pierdes tus horas.";
+  $("bk-status").classList.toggle("warn", !S.lastBackup || Date.now()-S.lastBackup>30*86400000);
+  var inst=installed();
+  $("install-note").innerHTML = inst ? "Tus datos se quedan solo en este móvil." :
+    "<b>La app no está instalada.</b> Sin instalar, el navegador puede borrar tus datos si no la usas en un tiempo. Para instalarla: en iPhone, Safari › Compartir › «Añadir a pantalla de inicio»; en Android, Chrome › menú › «Instalar aplicación».";
   var order=[1,2,3,4,5,6,0], h="";
   order.forEach(function(i){ h+='<label for="tg-'+i+'">'+DOW[i]+'<input id="tg-'+i+'" type="number" inputmode="decimal" min="0" max="24" step="0.25" value="'+(Math.round(S.targets[i]/60*100)/100)+'"></label>'; });
   $("targets").innerHTML=h;
   $("targets-total").innerHTML='Total semanal: <b>'+dur(S.targets.reduce(function(a,b){ return a+b; },0)*60000)+'</b>. Pon 0 en los días que no trabajas.';
-  order.forEach(function(i){ $("tg-"+i).onchange=function(e){ var v=parseFloat(String(e.target.value).replace(",",".")); if(isNaN(v)||v<0) v=0; if(v>24) v=24; S.targets[i]=Math.round(v*60); commit(); }; });
+  order.forEach(function(i){ $("tg-"+i).onchange=function(e){ var v=parseFloat(String(e.target.value).replace(",",".")); if(isNaN(v)||v<0) v=0; if(v>24) v=24; setTarget(i,Math.round(v*60)); }; });
   $("mod-dieta").checked=!!S.dieta.on; $("dieta-cfg").hidden=!S.dieta.on;
   $("mod-dieta").onchange=function(e){ S.dieta.on=e.target.checked; commit(); };
   $("d-imp").value=S.dieta.importe; $("d-km").value=S.dieta.kmMin; $("d-ekm").value=S.dieta.eurKm;
@@ -804,6 +839,7 @@ function showSheet(html){
 }
 function closeSheet(){
   sheetGuard=null; sheetRefresh=null; $("scrim").hidden=true; $("sheet").innerHTML="";
+  if(view==="aj") renderAj();
   $("main").inert=false; document.querySelector("nav.tabs").inert=false;
   // after the caller's re-render (save → closeSheet → commit), so the opener exists again
   var k=sheetOpener; sheetOpener=null; setTimeout(function(){ refocus(document,k); },0);
@@ -856,7 +892,7 @@ function rowsWorked(ed){
   return sum;
 }
 function drawEditor(ed){
-  var tgt = ed.type==="normal" ? (S.targets[new Date(fromKey(ed.k)).getDay()]||0)*60000 : 0;
+  var tgt = ed.type==="normal" ? (targetsFor(fromKey(ed.k))[new Date(fromKey(ed.k)).getDay()]||0)*60000 : 0;
   var worked=rowsWorked(ed), ex=Math.max(0,worked-tgt);
   var h='<div><h1 style="font-size:24px">'+esc(longDate(fromKey(ed.k)))+'</h1><p class="sub">'+(ed.future?"Marca festivos o vacaciones que vienen.":ed.prefilled?"Día sin apuntar. Ajusta las horas o márcalo como libre.":"Corrige lo que no cuadre.")+'</p></div>';
   h+='<div class="stack" style="gap:8px"><h2>Tipo de día</h2><div class="segc" id="ed-type">';
@@ -931,7 +967,9 @@ function drawEditor(ed){
       for(var i=1;i<out.length;i++) if(out[i-1].end==null || out[i].start<out[i-1].end) return fail("Hay tramos que se pisan. Revisa las horas.", rowIds(out[i-1].i).concat(rowIds(out[i].i)));
       var fut=out.filter(function(o){ return o.start>Date.now(); });
       if(fut.length) return fail("Hay una entrada en el futuro.", fut.map(function(o){ return "ed-s-"+o.i; }));
-      out=out.map(function(o){ return {id:o.id,start:o.start,end:o.end}; });
+      // a session keeps its "clocked live" status only if its times were not touched
+      var was={}; daySessions(ed.k).forEach(function(s){ was[s.id]=s; });
+      out=out.map(function(o){ var p=was[o.id], same=p && p.start===o.start && p.end===o.end, n={id:o.id,start:o.start,end:o.end}; if(!same || p.manual) n.manual=true; return n; });
     }
     var xm=null;
     if(!ed.future && ed.xOn){ xm=parseDur(ed.xVal); if(xm==null||xm<=0) return fail("Escribe las horas extra como 1:30.",["ed-xval"]); }
@@ -988,17 +1026,17 @@ function openExtras(){
 /* ---------- export ---------- */
 function e2(n){ return n.toFixed(2).replace(".",","); }
 function csv(from,to){
-  var lines=["Fecha;Día;Tipo;Entrada;Salida;Horas;Horas decimales;Jornada;Exceso;Hora extra;Estado extra;Km;Dieta (€);Nota"], now=Date.now(), tot=0, ex=0;
+  var lines=["Fecha;Día;Tipo;Entrada;Salida;Horas;Horas decimales;Jornada;Exceso;Hora extra;Estado extra;Km;Dieta (€);Nota;Apuntado a mano"], now=Date.now(), tot=0, ex=0;
   var keys={}; Object.keys(IDX).forEach(function(k){ keys[k]=1; }); Object.keys(S.days).forEach(function(k){ keys[k]=1; });
   Object.keys(keys).sort().forEach(function(k){
     var t=fromKey(k); if(t<from||t>=to||t>now) return;
     var ss=daySessions(k), x=S.extras[k], ty=TYPES[dayType(k)];
     var dayCols=function(){ return [hm(target(t)), ss.length?hm(excess(k)):"", x?hm(x.min*60000):"", x?XST[x.status]:"", S.dieta.on&&kmDay(k)?num(kmDay(k)):"", S.dieta.on&&dietaDay(k)?e2(S.dieta.importe):"", S.notes[k]?'"'+S.notes[k].replace(/"/g,'""')+'"':""]; };
-    if(!ss.length){ lines.push([k,DOWL[new Date(t).getDay()],ty,"","","","",""].concat(dayCols().slice(1)).join(";")); return; }
+    if(!ss.length){ lines.push([k,DOWL[new Date(t).getDay()],ty,"","","","",""].concat(dayCols().slice(1),[""]).join(";")); return; }
     ss.forEach(function(s,i){
       var e=s.end==null?now:s.end, d=e-s.start; tot+=d;
       var base=[k,DOWL[new Date(t).getDay()],ty,clock(s.start),s.end==null?"en curso":clock(s.end),hm(d),(d/3600000).toFixed(2).replace(".",",")];
-      lines.push(base.concat(i===0?dayCols():["","","","","","",""]).join(";"));
+      lines.push(base.concat(i===0?dayCols():["","","","","","",""],[s.manual?"sí":""]).join(";"));
     });
   });
   var xp=extrasSum(function(k,x){ var t=fromKey(k); return t>=from&&t<to&&x.status==="pendiente"; }), xa=extrasSum(function(k,x){ var t=fromKey(k); return t>=from&&t<to; });
@@ -1007,7 +1045,7 @@ function csv(from,to){
   lines.push("","Generado con Currómetro");
   return "﻿"+lines.join("\r\n");
 }
-function exportSheet(title,name,text,type){
+function exportSheet(title,name,text,type,onDone){
   var canShare=false;
   try{ canShare=!inFrame && navigator.canShare && navigator.canShare({files:[new File([text],name,{type:type})]}); }catch(e){}
   var h='<h1 style="font-size:24px">'+esc(title)+'</h1><p class="sub">'+(inFrame?"Copia el texto y pégalo donde quieras (un correo, una hoja de cálculo…).":"Descárgalo o envíalo por WhatsApp o correo.")+'</p>';
@@ -1016,15 +1054,20 @@ function exportSheet(title,name,text,type){
   if(!inFrame) h+='<button class="btn '+(canShare?"alt":"main")+'" id="ex-dl">Descargar '+esc(name)+'</button>';
   h+='<button class="btn alt" id="ex-copy">Copiar</button></div><div class="sheet-actions one"><button class="btn alt" id="ex-close">Cerrar</button></div>';
   showSheet(h);
-  if($("ex-share")) $("ex-share").onclick=function(){ navigator.share({files:[new File([text],name,{type:type})],title:name}).catch(function(){}); };
-  if($("ex-dl")) $("ex-dl").onclick=function(){ download(new Blob([text],{type:type}),name); };
-  $("ex-copy").onclick=function(){ var t=$("ex-text"), done=function(){ $("ex-copy").textContent="Copiado"; }; try{ navigator.clipboard.writeText(t.value).then(done,function(){ t.select(); try{ document.execCommand("copy"); done(); }catch(e){} }); }catch(e){ t.select(); try{ document.execCommand("copy"); done(); }catch(e2){} } };
+  var done=function(){ if(onDone) onDone(); };
+  if($("ex-share")) $("ex-share").onclick=function(){ navigator.share({files:[new File([text],name,{type:type})],title:name}).then(done,function(){}); };
+  if($("ex-dl")) $("ex-dl").onclick=function(){ download(new Blob([text],{type:type}),name); done(); };
+  $("ex-copy").onclick=function(){ var t=$("ex-text"), done=function(){ $("ex-copy").textContent="Copiado"; if(onDone) onDone(); }; try{ navigator.clipboard.writeText(t.value).then(done,function(){ t.select(); try{ document.execCommand("copy"); done(); }catch(e){} }); }catch(e){ t.select(); try{ document.execCommand("copy"); done(); }catch(e2){} } };
   $("ex-close").onclick=closeSheet;
 }
 function download(blob,name){ try{ var u=URL.createObjectURL(blob), a=document.createElement("a"); a.href=u; a.download=name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(function(){ URL.revokeObjectURL(u); },3000); }catch(e){} }
 $("exp-month").onclick=function(){ openMonthExport(); };
 $("exp-all").onclick=function(){ exportSheet("Todas tus horas","currometro-todo.csv",csv(-Infinity,Infinity),"text/csv"); };
-$("backup").onclick=function(){ exportSheet("Copia de seguridad","currometro-copia-"+dayKey(Date.now())+".json",JSON.stringify(S),"application/json"); };
+$("backup").onclick=function(){ exportSheet("Copia de seguridad","currometro-copia-"+dayKey(Date.now())+".json",JSON.stringify(S),"application/json",function(){ S.lastBackup=Date.now(); save(); render(); }); };
+function installed(){ try{ return matchMedia("(display-mode: standalone)").matches || navigator.standalone===true; }catch(e){ return false; } }
+function agoDays(t){ var d=Math.floor((startOfDay(Date.now())-startOfDay(t))/86400000); return d<=0?"hoy":d===1?"ayer":"hace "+d+" días"; }
+function backupDue(){ if(S.demo || !S.sessions.length) return false; var first=S.sessions[0].start, now=Date.now();
+  if(now-first<7*86400000) return false; return !S.lastBackup || now-S.lastBackup>30*86400000; }
 $("restore").onclick=function(){ $("restore-file").click(); };
 $("restore-file").onchange=function(e){
   var f=e.target.files[0]; if(!f) return; var rd=new FileReader();
@@ -1145,7 +1188,7 @@ function monthPdf(ms){
   doc.newPage(); y=M;
   doc.text(M,y+20,"Registro de jornada",{f:2,size:20}); var lh=30; doc.art(R-lh*LOGO_VB[2]/LOGO_VB[3],y-3,lh,LOGO_PDF,LOGO_VB);
   y+=44; doc.text(M,y,title,{size:13}); y+=20;
-  var weekly=S.targets.reduce(function(a,b){ return a+b; },0)*60000;
+  var weekly=targetsFor(Math.min(me-1,Date.now())).reduce(function(a,b){ return a+b; },0)*60000;
   if(name){ doc.text(M,y,"Trabajador/a: "+name,{size:9.5}); y+=14; }
   doc.text(M,y,"Periodo: del 1 al "+new Date(last).getDate()+" de "+mName+" de "+yr+(isCur?" (mes en curso, hasta hoy)":""),{size:9.5}); y+=14;
   doc.text(M,y,"Jornada semanal prevista: "+dur(weekly),{size:9.5}); y+=12;
@@ -1157,7 +1200,7 @@ function monthPdf(ms){
   for(var t=ms; t<=last; t=addDays(t,1)){
     var k=dayKey(t), ss=daySessions(k), ty=dayType(k), tg=target(t), w=dayWorked(k,now), x=S.extras[k], lines, lc=null;
     if(ss.length){
-      lines=pdfWrap(ss.map(function(s){ return clock(s.start)+"–"+(s.end==null?"en curso":clock(s.end)); }).join(", "),cols[1].w-2*PAD,1,FS,", ");
+      lines=pdfWrap(ss.map(function(s){ return clock(s.start)+"–"+(s.end==null?"en curso":clock(s.end))+(s.manual?"*":""); }).join(", "),cols[1].w-2*PAD,1,FS,", ");
       if(ty!=="normal") lines.unshift(TYPES[ty]);
     } else if(ty!=="normal") lines=[TYPES[ty]];
     else if(isMissing(k)){ lines=["Sin apuntar"]; lc=RED; }
@@ -1203,7 +1246,8 @@ function monthPdf(ms){
     rows.push(["Dietas", tr.n+" × "+e2(S.dieta.importe)+" € = "+e2(tr.dietas)+" €"]);
     if(S.dieta.eurKm>0) rows.push(["Kilometraje", e2(tr.kmEur)+" €"]);
   }
-  var legend=pdfWrap("Exceso: tiempo trabajado por encima de la jornada prevista. Hora extra: solo la que se ha marcado como tal; el exceso no se cuenta como hora extra.",R-M,3,7.5);
+  var anyManual=S.sessions.some(function(s){ return s.manual && s.start>=ms && s.start<me; });
+  var legend=pdfWrap("Exceso: tiempo trabajado por encima de la jornada prevista. Hora extra: solo la que se ha marcado como tal; el exceso no se cuenta como hora extra.",R-M,3,7.5).concat(anyManual?pdfWrap("* Tramo apuntado o corregido a mano; los demás se ficharon en el momento.",R-M,3,7.5):[]);
   ensure(26+rows.length*15+legend.length*10+12,false);
   doc.text(M,y+10,"Resumen del mes",{f:2,size:11}); y+=26;
   rows.forEach(function(r){ doc.text(M,y,r[0],{size:9.5,color:GRAY}); doc.text(M+190,y,r[1],{f:2,size:9.5,w:R-M-190}); y+=15; });
