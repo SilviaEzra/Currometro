@@ -1,5 +1,5 @@
 ﻿// Sube la versiÃ³n cada vez que cambies archivos, para que los mÃ³viles se actualicen.
-const CACHE = "currometro-v31";
+const CACHE = "currometro-v32";
 // Con poca cobertura, si la red tarda mÃ¡s de esto se abre la copia guardada (y se actualiza por detrÃ¡s).
 const NET_WAIT = 1500;
 const ASSETS = ["./", "./index.html", "./manifest.webmanifest", "./favicon.svg", "./icon-192.png", "./icon-512.png", "./icon-maskable-512.png", "./apple-touch-icon.png"];

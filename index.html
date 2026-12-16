@@ -317,7 +317,10 @@ nav.tabs button[aria-current="page"] .ic{background:var(--hero);color:var(--acce
 @keyframes fade{from{opacity:0}}
 @keyframes up{from{transform:translateY(30px);opacity:.6}}
 .seg{display:grid;grid-template-columns:1fr 1fr auto;gap:8px;align-items:end}
-.field{display:flex;flex-direction:column;gap:6px;font-size:14px;font-weight:450;color:var(--muted)}
+.field{display:flex;flex-direction:column;gap:6px;font-size:14px;font-weight:450;color:var(--muted);min-width:0}
+/* iOS Safari gives time/date inputs their own minimum width and they overflow the card */
+.field input[type=time],.field input[type=date]{-webkit-appearance:none;appearance:none;display:block;min-width:0;max-width:100%;text-align:left}
+.field input::-webkit-date-and-time-value{text-align:left;min-height:1.3em}
 .field input,.field textarea,.field select{width:100%;padding:11px 12px;border-radius:12px;border:1.5px solid var(--line);background:var(--surface);font-size:17px;font-weight:500;font-variant-numeric:tabular-nums;min-height:46px;color:var(--ink)}
 .field textarea{font-weight:400;font-size:15px;min-height:64px;resize:vertical}
 .field input[aria-invalid="true"]{border-color:var(--neg);box-shadow:0 0 0 3px color-mix(in srgb, var(--neg) 18%, transparent)}
