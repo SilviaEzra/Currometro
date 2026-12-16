@@ -1,6 +1,6 @@
-﻿// Sube la versiÃ³n cada vez que cambies archivos, para que los mÃ³viles se actualicen.
-const CACHE = "currometro-v32";
-// Con poca cobertura, si la red tarda mÃ¡s de esto se abre la copia guardada (y se actualiza por detrÃ¡s).
+// Sube la versión cada vez que cambies archivos, para que los móviles se actualicen.
+const CACHE = "currometro-v33";
+// Con poca cobertura, si la red tarda más de esto se abre la copia guardada (y se actualiza por detrás).
 const NET_WAIT = 1500;
 const ASSETS = ["./", "./index.html", "./manifest.webmanifest", "./favicon.svg", "./icon-192.png", "./icon-512.png", "./icon-maskable-512.png", "./apple-touch-icon.png"];
 
@@ -15,8 +15,8 @@ self.addEventListener("activate", e => {
 self.addEventListener("fetch", e => {
   const req = e.request;
   if (req.method !== "GET") return;
-  // La app: primero la red (para recibir actualizaciones). Si no hay conexiÃ³n, o la red tarda,
-  // la copia guardada; la descarga sigue y deja la versiÃ³n nueva para la prÃ³xima vez.
+  // La app: primero la red (para recibir actualizaciones). Si no hay conexión, o la red tarda,
+  // la copia guardada; la descarga sigue y deja la versión nueva para la próxima vez.
   if (req.mode === "navigate") {
     const net = fetch(req).then(res => {
       if (res.ok) { const copy = res.clone(); caches.open(CACHE).then(c => c.put("./index.html", copy)); }
