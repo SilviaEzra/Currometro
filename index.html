@@ -40,6 +40,7 @@ try{ applyTheme(localStorage.getItem("currometro.theme")||"auto"); }catch(e){}
   --muted:#6B6963;
   --line:#D9D6CE;
   --accent:#FFD200;
+  --over:#FF6B3D;        /* ring once you pass your jornada: warm orange-red that sits with the yellow */
   --accent-ink:#0D0D0D;
   --hero:#0D0D0D;
   --hero-ink:#F3F1EB;
@@ -152,6 +153,9 @@ h2{font-size:15px;font-weight:500;color:var(--muted)}
 .ring .c span{font-size:15px;color:var(--hero-muted)}
 .ring .c b{font-size:70px;font-weight:200;letter-spacing:-.04em;line-height:1;font-variant-numeric:tabular-nums;color:var(--hero-ink)}
 .ring .c em{font-style:normal;color:var(--accent);font-size:16px;font-weight:500;font-variant-numeric:tabular-nums}
+.ring.over .prg{stroke:var(--over)} .ring.over .knob,.ring.over .halo{fill:var(--over)} .ring.over .c em{color:var(--over)}
+/* day finished: the ring stops and goes grey */
+.ring.done .prg{stroke:var(--hero-muted)} .ring.done .knob{fill:var(--hero-muted)}
 .hcap{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;font-size:15px;color:var(--hero-muted)}
 .hcap b{color:var(--hero-ink);font-weight:500}
 
@@ -386,7 +390,7 @@ body.has-toast main{padding-bottom:110px}
           <circle class="halo" id="ring-h" cx="44.5" cy="191.5" r="9"/>
           <circle class="knob" id="ring-k" cx="44.5" cy="191.5" r="9"/>
         </svg>
-        <div class="c" id="ring-c"><span>trabajadas</span><b id="ring-t">0:00</b><em id="ring-sub"></em></div>
+        <div class="c" id="ring-c"><span id="ring-l">trabajadas</span><b id="ring-t">0:00</b><em id="ring-sub"></em></div>
       </div>
       <div class="hcap" id="hcap"></div>
     </div>
@@ -626,10 +630,18 @@ function act(kind){
   if(kind==="in"||kind==="resume"){ if(!o) S.sessions.push({id:uid(),start:now,end:null}); S.paused=false; msg=kind==="in" ? "Entrada fichada a las "+clock(now)+". A por ello." : "De vuelta a las "+clock(now)+"."; }
   else if(wasDemo){ S.paused=false; }
   else if(kind==="pause"){ if(o) o.end=now; S.paused=true; msg="Pausa desde las "+clock(now)+". Disfrútala."; }
-  else if(kind==="out"){ if(o) o.end=now; S.paused=false; msg="Salida a las "+clock(now)+". Hasta mañana."; }
+  else if(kind==="out"){ if(o) o.end=now; S.paused=false; msg="Salida a las "+clock(now)+". Hoy has currado "+hm(dayWorked(dayKey(now),now))+". ¡Descansa!"; }
   try{ if(navigator.vibrate) navigator.vibrate(18); }catch(e){}
   if(wasDemo) msg=(kind==="in"||kind==="resume") ? "Entrada fichada a las "+clock(now)+". He quitado los datos de ejemplo: desde ahora todo es tuyo." : "He quitado los datos de ejemplo. Pulsa «Entrar» cuando empieces.";
   commit(); toast(msg,snap,wasDemo);
+}
+function confirmOut(){
+  var now=Date.now(), w=dayWorked(dayKey(now),now);
+  showSheet('<div><h1 style="font-size:24px">¿Sales del curro?</h1><p class="sub">Llevas <b class="num">'+hm(w)+'</b> hoy. Si sales, paro el contador.</p></div>'+
+    '<div class="sheet-actions"><button class="btn alt" id="out-no">No, sigo</button><button class="btn main" id="out-yes">Sí, salgo</button></div>');
+  $("out-no").onclick=closeSheet;
+  $("out-yes").onclick=function(){ closeSheet(); act("out"); };
+  $("out-yes").focus();
 }
 function commit(){ save(); render(); }
 /* Undo stays 10 s (20 s after wiping or restoring) and waits while the toast is touched or focused. */
@@ -700,9 +712,13 @@ function renderHoy(){
   var kx=(118+104*Math.cos(ang)).toFixed(1), ky=(118+104*Math.sin(ang)).toFixed(1);
   ["ring-k","ring-h"].forEach(function(id){ var c=$(id); c.setAttribute("cx",kx); c.setAttribute("cy",ky); c.style.visibility = pct>0 ? "visible" : "hidden"; });
   $("ring-h").classList.toggle("live", st==="work");
+  var done = st==="out" && ss.length>0 && !stale, over = !done && !stale && tg>0 && w>tg;
+  var ringEl=document.querySelector("#v-hoy .ring"); ringEl.classList.toggle("done",done); ringEl.classList.toggle("over",over);
+  $("ring-l").textContent = done ? "Has currado" : "trabajadas";
+  $("hero-label").textContent = done ? "Hoy" : "Llevas hoy";
   $("ring-t").textContent=hm(w);
   // the pause is already shown in the status pill; the ring keeps saying what's left
-  $("ring-sub").textContent = stale ? "cuenta solo tu jornada" : !tg ? (w ? "todo cuenta como exceso" : "día libre") : w>=tg ? signed(w-tg)+" por encima" : "faltan "+hm(tg-w);
+  $("ring-sub").textContent = stale ? "cuenta solo tu jornada" : done ? "¡Descansa!" : !tg ? (w ? "todo cuenta como exceso" : "día libre") : w>=tg ? signed(w-tg)+" por encima" : "faltan "+hm(tg-w);
   $("hero-goal").textContent = tg ? "Jornada de "+dur(tg) : "Sin jornada";
   var lastS=ss[ss.length-1], right="";
   if(st==="work" && tg && w<tg) right="Salida aprox. <b>"+clock(now+tg-w)+"</b>";
@@ -716,7 +732,7 @@ function renderHoy(){
   else if(st==="work") html='<button class="btn alt" data-a="pause">'+IC.pause+'Pausa</button><button class="btn main" data-a="out">'+IC.out+'Salir</button>';
   else html='<button class="btn alt" data-a="resume">'+IC.in+'Volver</button><button class="btn main" data-a="out">'+IC.out+'Salir</button>';
   put(A, html, function(){
-    A.querySelectorAll("[data-a]").forEach(function(b){ b.onclick=function(){ act(b.dataset.a); }; });
+    A.querySelectorAll("[data-a]").forEach(function(b){ b.onclick=function(){ if(b.dataset.a==="out" && !S.demo) confirmOut(); else act(b.dataset.a); }; });
     if(isStale(o,now)) bindForgot(o);
   });
 
