@@ -612,8 +612,15 @@ function excess(k){ return Math.max(0, dayWorked(k)-target(fromKey(k))); }
 function firstDay(){ return S.sessions.length ? startOfDay(S.sessions[0].start) : startOfDay(Date.now()); }
 function isMissing(k){ var t=fromKey(k); return t>=firstDay() && t<startOfDay(Date.now()) && target(t)>0 && !daySessions(k).length; }
 function openSession(){ for(var i=0;i<S.sessions.length;i++) if(S.sessions[i].end==null) return S.sessions[i]; return null; }
+/* A jornada runs from «Entrar» to the «Salir» that ends it; «Pausa» stays inside it, even past midnight.
+   Sessions carry j:true (an «Entrar») or j:false (back from a pause); older or hand-made ones group by entry day.
+   rest = minutes rested before an «Entrar» when it was under 12 h (art. 34.3 ET). */
+var REST_MIN=12*3600000;
+function startsJ(s,prev){ if(!prev) return true; if(s.j===true) return true; if(s.j===false) return false; return dayKey(prev.start)!==dayKey(s.start); }
+function lastJornada(){ var a=S.sessions.slice().sort(function(x,y){ return x.start-y.start; }); if(!a.length) return []; var i=a.length-1; while(i>0 && !startsJ(a[i],a[i-1])) i--; return a.slice(i); }
+function jWorked(js,now){ return js.reduce(function(a,s){ return a+(sessEnd(s,now)-s.start); },0); }
 function lastEnded(){ var m=null; S.sessions.forEach(function(s){ if(s.end!=null && (!m||s.end>m.end)) m=s; }); return m; }
-function status(){ if(openSession()) return "work"; if(S.paused){ var l=lastEnded(); if(l && dayKey(l.start)===dayKey(Date.now())) return "pause"; } return "out"; }
+function status(){ if(openSession()) return "work"; if(S.paused){ var l=lastEnded(); if(l && (dayKey(l.end)===dayKey(Date.now()) || Date.now()-l.end<6*3600000)) return "pause"; } return "out"; }
 function balance(from,to){ var lim=Math.min(to,startOfDay(Date.now())), sum=0; for(var d=Math.max(from,firstDay()); d<lim; d=addDays(d,1)) sum+=dayWorked(dayKey(d))-target(d); return sum; }
 function missingIn(from,to){ var out=[], lim=Math.min(to,startOfDay(Date.now())); for(var d=from; d<lim; d=addDays(d,1)){ var k=dayKey(d); if(isMissing(k)) out.push(k); } return out; }
 function trip(k){ return S.trips[k]||null; }
@@ -630,18 +637,26 @@ var undoSnap=null, toastTimer=null, sheetGuard=null, sheetRefresh=null;
 function act(kind){
   var snap=JSON.stringify(S), now=Date.now(), o=openSession(), msg="", wasDemo=false;
   if(S.demo){ var keep={targets:S.targets,profile:S.profile,dieta:S.dieta}; S=defaults(); S.targets=keep.targets; S.profile=keep.profile; S.dieta=keep.dieta; o=null; wasDemo=true; }
-  if(kind==="in"||kind==="resume"){ if(!o) S.sessions.push({id:uid(),start:now,end:null}); S.paused=false; msg=kind==="in" ? "Entrada fichada a las "+clock(now)+". A por ello." : "De vuelta a las "+clock(now)+"."; }
+  if(kind==="in"||kind==="resume"){
+    if(!o){
+      var ns={id:uid(),start:now,end:null,j:kind==="in"}, le=lastEnded(), gap=le?now-le.end:Infinity;
+      if(kind==="in" && !wasDemo && gap<REST_MIN) ns.rest=Math.round(gap/60000);
+      S.sessions.push(ns);
+    }
+    S.paused=false;
+    msg=kind==="in" ? "Entrada fichada a las "+clock(now)+"."+(ns&&ns.rest!=null ? " Solo has descansado "+hm(ns.rest*60000)+" desde tu última salida (el mínimo son 12 h). Queda apuntado." : " A por ello.") : "De vuelta a las "+clock(now)+".";
+  }
   else if(wasDemo){ S.paused=false; }
   else if(kind==="pause"){ if(o) o.end=now; S.paused=true; msg="Pausa desde las "+clock(now)+". Disfrútala."; }
-  else if(kind==="out"){ if(o) o.end=now; S.paused=false; msg="Salida a las "+clock(now)+". Hoy has currado "+hm(dayWorked(dayKey(now),now))+". ¡Descansa!"; }
+  else if(kind==="out"){ if(o) o.end=now; S.paused=false; msg="Salida a las "+clock(now)+". Has currado "+hm(jWorked(lastJornada(),now))+". ¡Descansa!"; }
   try{ if(navigator.vibrate) navigator.vibrate(18); }catch(e){}
   if(wasDemo) msg=(kind==="in"||kind==="resume") ? "Entrada fichada a las "+clock(now)+". He quitado los datos de ejemplo: desde ahora todo es tuyo." : "He quitado los datos de ejemplo. Pulsa «Entrar» cuando empieces.";
   commit(); toast(msg,snap,wasDemo);
 }
 function confirmOut(){
-  var now=Date.now(), w=dayWorked(dayKey(now),now);
-  showSheet('<div><h1 style="font-size:24px">¿Sales del curro?</h1><p class="sub">Llevas <b class="num">'+hm(w)+'</b> hoy. Si sales, paro el contador.</p></div>'+
-    '<div class="sheet-actions"><button class="btn alt" id="out-no">No, sigo</button><button class="btn main" id="out-yes">Sí, salgo</button></div>');
+  var now=Date.now(), w=jWorked(lastJornada(),now);
+  showSheet('<div><h1 style="font-size:24px">¿Terminas la jornada?</h1><p class="sub">Llevas <b class="num">'+hm(w)+'</b>. Para un descanso, usa «Pausa».</p></div>'+
+    '<div class="sheet-actions"><button class="btn alt" id="out-no">No, sigo</button><button class="btn main" id="out-yes">Sí, termino</button></div>');
   $("out-no").onclick=closeSheet;
   $("out-yes").onclick=function(){ closeSheet(); act("out"); };
   $("out-yes").focus();
@@ -697,13 +712,18 @@ function bindForgot(o){
 }
 function isStale(o,now){ return !!o && !o.longOk && now-o.start>14*3600000; }
 function renderHoy(){
-  var now=Date.now(), k=dayKey(now), st=status(), w=dayWorked(k,now), tg=target(now), ty=dayType(k);
+  var now=Date.now(), k=dayKey(now), st=status(), ty=dayType(k);
+  // the ring follows the jornada in progress (or the one finished today), so a night shift keeps counting past midnight
+  var J=lastJornada(), jl=J[J.length-1], js = J.length && (st!=="out" || (jl.end!=null && dayKey(jl.end)===k)) ? J : [];
+  var jt=js.length?js[0].start:now, jk=dayKey(jt), w=jWorked(js,now);
+  var earlier=daySessions(jk).reduce(function(a,s){ return js.indexOf(s)>=0 ? a : a+(sessEnd(s,now)-s.start); },0);
+  var tg=Math.max(0,target(jt)-earlier);
   put($("demo-banner"), S.demo ? '<div class="banner"><span>Datos de ejemplo. Se quitan al pulsar «Entrar».</span><button class="go" id="clear-demo">Empezar de cero<i>'+ARROW+'</i></button></div>' : "", function(){
     if(S.demo) $("clear-demo").onclick=function(){ var snap=JSON.stringify(S); S=defaults(); commit(); toast("Todo limpio. Pulsa «Entrar» cuando empieces.",snap,true); };
   });
   var d=new Date(now);
   put($("today-date"),cap(DOWL[d.getDay()])+' <span>'+d.getDate()+' '+MONTHS[d.getMonth()].slice(0,3)+'</span>');
-  var ss=daySessions(k);
+  var ss=js;
   var stale=isStale(openSession(),now);
   // "Aún no has fichado" is already said under the ring; this line is only for special days
   $("today-sub").textContent = stale ? "" : ty!=="normal" ? TYPES[ty]+". Si trabajas, todo cuenta como exceso." : "";
@@ -717,14 +737,14 @@ function renderHoy(){
   var kx=(118+104*Math.cos(ang)).toFixed(1), ky=(118+104*Math.sin(ang)).toFixed(1);
   ["ring-k","ring-h"].forEach(function(id){ var c=$(id); c.setAttribute("cx",kx); c.setAttribute("cy",ky); c.style.visibility = pct>0 ? "visible" : "hidden"; });
   $("ring-h").classList.toggle("live", st==="work");
-  var done = st==="out" && ss.length>0 && !stale, over = !done && !stale && tg>0 && w>tg;
+  var done = st==="out" && ss.length>0 && !stale, over = !done && !stale && w>0 && (tg>0 ? w>tg : earlier>0);
   var ringEl=document.querySelector("#v-hoy .ring"); ringEl.classList.toggle("done",done); ringEl.classList.toggle("over",over);
   $("ring-l").textContent = done ? "Has currado" : "trabajadas";
-  $("hero-label").textContent = done ? "Hoy" : "Llevas hoy";
+  $("hero-label").textContent = earlier>0 ? "Hoy en total "+hm(earlier+w) : jk!==k ? "Jornada desde ayer" : done ? "Hoy" : "Llevas hoy";
   $("ring-t").textContent=hm(w);
   // the pause is already shown in the status pill; the ring keeps saying what's left
-  $("ring-sub").textContent = stale ? "cuenta solo tu jornada" : done ? "¡Descansa!" : !tg ? (w ? "todo cuenta como exceso" : "día libre") : w>=tg ? signed(w-tg)+" por encima" : "faltan "+hm(tg-w);
-  $("hero-goal").textContent = tg ? "Jornada de "+dur(tg) : "Sin jornada";
+  $("ring-sub").textContent = stale ? "cuenta solo tu jornada" : done ? "¡Descansa!" : !tg ? (w ? signed(w)+" por encima" : "día libre") : w>=tg ? signed(w-tg)+" por encima" : "faltan "+hm(tg-w);
+  $("hero-goal").textContent = earlier>0 ? (tg ? "Quedan "+dur(tg) : "Jornada hecha") : tg ? "Jornada de "+dur(tg) : "Sin jornada";
   var lastS=ss[ss.length-1], right="";
   if(st==="work" && tg && w<tg) right="Salida aprox. <b>"+clock(now+tg-w)+"</b>";
   else if(st==="pause" && lastS && lastS.end!=null) right="Pausa desde <b>"+clock(lastS.end)+"</b>";
@@ -1065,7 +1085,7 @@ function drawEditor(ed){
       if(fut.length) return fail("Hay una entrada en el futuro.", fut.map(function(o){ return "ed-s-"+o.i; }));
       // a session keeps its "clocked live" status only if its times were not touched
       var was={}; daySessions(ed.k).forEach(function(s){ was[s.id]=s; });
-      out=out.map(function(o){ var p=was[o.id], same=p && p.start===o.start && p.end===o.end, n={id:o.id,start:o.start,end:o.end}; if(!same || p.manual) n.manual=true; return n; });
+      out=out.map(function(o){ var p=was[o.id], same=p && p.start===o.start && p.end===o.end, n={id:o.id,start:o.start,end:o.end}; if(!same || p.manual) n.manual=true; if(p){ if(p.j!=null) n.j=p.j; if(p.rest!=null) n.rest=p.rest; if(p.longOk) n.longOk=true; } return n; });
     }
     var xm=null;
     if(!ed.future && ed.xOn){
@@ -1338,6 +1358,7 @@ function monthPdf(ms){
     else if(isMissing(k)){ lines=["Sin apuntar"]; lc=RED; }
     else { lines=["—"]; lc=GRAY; }
     var notes=S.notes[k] ? pdfWrap("Nota: "+S.notes[k],(R-M)-cols[0].w-2*PAD,3,7.5) : [];
+    ss.forEach(function(s){ if(s.rest!=null){ notes.push("Descanso de "+hm(s.rest*60000)+" antes de entrar a las "+clock(s.start)+" (mínimo legal 12 h)."); T.rest=(T.rest||0)+1; } });
     var h=lines.length*LH+6+notes.length*10;
     ensure(h,true);
     if(zebra) doc.rect(M,y,R-M,h,0.965); zebra=!zebra;
@@ -1369,6 +1390,7 @@ function monthPdf(ms){
     ["Jornada prevista", hm(T.tg)+" h"],
     ["Saldo"+(isCur?" (hasta ayer)":""), signed(balance(ms,me))+" h"],
     ["Días sin apuntar", String(missingIn(ms,me).length)],
+    ["Descansos de menos de 12 h", String(T.rest||0)],
     ["Horas extra del mes", hm(T.x)+" h (pendientes "+hm(xs("pendiente"))+" · pagadas "+hm(xs("pagada"))+" · compensadas "+hm(xs("compensada"))+")"],
     ["Horas extra en "+yr+" (sin compensadas)", hm(extrasSum(function(k,x){ return k.slice(0,4)===String(yr) && k<endKey && x.status!=="compensada"; }))+" de 80 h"]
   ];

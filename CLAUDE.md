@@ -14,6 +14,9 @@ Lema: «Que no te cuelen ni una». Primera usuaria: una trabajadora del sector v
 - `sessions`: tramos `{id, start, end}` en ms; `end: null` = tramo en curso. Un día se asigna por la fecha de entrada.
   - `manual: true` si el tramo se apuntó o corrigió a mano (editor o salida olvidada); en el PDF lleva «*» y en el CSV la columna «Apuntado a mano».
   - `longOk: true` si el usuario dijo «Sigo currando» al aviso de salida olvidada (tramo abierto más de 14 h).
+  - `j: true` si el tramo empezó con «Entrar» (abre una jornada); `j: false` si fue «Volver» tras una pausa. «Salir» cierra la jornada; «Pausa» no. Los tramos sin `j` (antiguos o hechos a mano) se agrupan por día (`startsJ`, `lastJornada`).
+  - `rest`: minutos de descanso antes de un «Entrar» si fueron menos de 12 h (art. 34.3 ET); sale en el PDF y en su resumen.
+- Hoy muestra la **jornada** en curso o la terminada hoy, no el día de calendario: un turno de noche sigue contando pasada la medianoche, y al volver a entrar tras «Salir» empieza otra jornada en 0:00 («Hoy en total X» arriba si ya hubo otra ese día; su jornada prevista es lo que quede del día).
 - `paused`: si la última salida fue una pausa.
 - `targets[0..6]`: minutos de jornada actual por día de la semana (0 = domingo).
 - `targetHist = [{until:"YYYY-MM-DD", t:[7]}]`: jornadas anteriores, de la más antigua a la más reciente; cada una vale para los días anteriores a `until`. Usa siempre `targetsFor(fecha)`, nunca `S.targets` directamente para días pasados. Al cambiar la jornada se pregunta «¿Desde cuándo?».
