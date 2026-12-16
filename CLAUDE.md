@@ -17,7 +17,7 @@ Lema: «Que no te cuelen ni una». Primera usuaria: una trabajadora del sector v
 - `paused`: si la última salida fue una pausa.
 - `targets[0..6]`: minutos de jornada actual por día de la semana (0 = domingo).
 - `targetHist = [{until:"YYYY-MM-DD", t:[7]}]`: jornadas anteriores, de la más antigua a la más reciente; cada una vale para los días anteriores a `until`. Usa siempre `targetsFor(fecha)`, nunca `S.targets` directamente para días pasados. Al cambiar la jornada se pregunta «¿Desde cuándo?».
-- `lastBackup`: fecha (ms) de la última copia de seguridad; si pasan 30 días, Hoy avisa.
+- `lastBackup`: fecha (ms) de la última copia de seguridad; si pasan 7 días (o no hay ninguna tras 2 días de uso), Hoy avisa. Ajustes avisa de que borrar la app o los datos del navegador borra las horas (en iPhone, quitar la app de la pantalla de inicio borra sus datos: nunca aconsejes reinstalarla).
 - `days[YYYY-MM-DD] = {type}`: festivo, vacaciones, baja o libre (su jornada prevista pasa a 0).
 - `extras[YYYY-MM-DD] = {min, status}`: horas extra marcadas por el usuario; estados pendiente, pagada o compensada.
 - `notExtra[YYYY-MM-DD] = true`: días por encima de la jornada que el usuario descartó («No es»); ya no salen en la lista «sin clasificar».

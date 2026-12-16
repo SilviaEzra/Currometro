@@ -881,10 +881,11 @@ function renderAj(){
     b.onclick=function(){ try{ localStorage.setItem("currometro.theme",b.dataset.th); }catch(e){} applyTheme(b.dataset.th); renderAj(); };
   });
   $("bk-status").innerHTML = S.lastBackup ? "Última copia: <b>"+agoDays(S.lastBackup)+"</b>." : "<b>Aún no has hecho ninguna copia.</b> Si pierdes el móvil, pierdes tus horas.";
-  $("bk-status").classList.toggle("warn", !S.demo && (!S.lastBackup || Date.now()-S.lastBackup>30*86400000));
+  $("bk-status").classList.toggle("warn", !S.demo && (!S.lastBackup || Date.now()-S.lastBackup>7*86400000));
   var inst=installed();
-  $("install-note").innerHTML = inst ? "Tus datos se quedan solo en este móvil." :
-    "<b>La app no está instalada.</b> Sin instalar, el navegador puede borrar tus datos si no la usas en un tiempo. Para instalarla: en iPhone, Safari › Compartir › «Añadir a pantalla de inicio»; en Android, Chrome › menú › «Instalar aplicación».";
+  var wipe=" <b>Si borras la app o los datos del navegador, se borran tus horas.</b> Haz antes una copia.";
+  $("install-note").innerHTML = inst ? "Tus datos se quedan solo en este móvil."+wipe :
+    "<b>La app no está instalada.</b> Sin instalar, el navegador puede borrar tus datos si no la usas en un tiempo. Para instalarla: en iPhone, Safari › Compartir › «Añadir a pantalla de inicio»; en Android, Chrome › menú › «Instalar aplicación»."+wipe;
   var order=[1,2,3,4,5,6,0], h="";
   order.forEach(function(i){ h+='<label for="tg-'+i+'">'+DOW[i]+'<input id="tg-'+i+'" type="text" inputmode="decimal" autocomplete="off" placeholder="0:00" value="'+hm(S.targets[i]*60000)+'"></label>'; });
   $("targets").innerHTML=h;
@@ -1198,7 +1199,7 @@ function openBackup(){
 function installed(){ try{ return matchMedia("(display-mode: standalone)").matches || navigator.standalone===true; }catch(e){ return false; } }
 function agoDays(t){ var d=Math.floor((startOfDay(Date.now())-startOfDay(t))/86400000); return d<=0?"hoy":d===1?"ayer":"hace "+d+" días"; }
 function backupDue(){ if(S.demo || !S.sessions.length) return false; var first=S.sessions[0].start, now=Date.now();
-  if(now-first<7*86400000) return false; return !S.lastBackup || now-S.lastBackup>30*86400000; }
+  if(now-first<2*86400000) return false; return !S.lastBackup || now-S.lastBackup>7*86400000; }
 $("restore").onclick=function(){ $("restore-file").click(); };
 $("restore-file").onchange=function(e){
   var f=e.target.files[0]; if(!f) return; var rd=new FileReader();
