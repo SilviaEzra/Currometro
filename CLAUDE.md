@@ -40,12 +40,12 @@ Lema: «Que no te cuelen ni una». Primera usuaria: una trabajadora del sector v
 - Tipografía única: **Urbanist**. Números grandes en peso fino (200–300), texto 400–500, como máximo 600. Nada de etiquetas en MAYÚSCULAS espaciadas: usa mayúscula solo al principio.
 - Colores: negro `#0D0D0D` y amarillo intenso `#FFD200` sobre grises cálidos (`#ECEAE4`). El amarillo solo para lo importante: anillo, botón principal, lo que te deben y el día de hoy.
 - Al abrir la app: el logo aparece en el centro desenfocado → nítido, y se desplaza a su sitio en la cabecera mientras aparece la app (`#splash`; un toque lo salta; no sale con «reducir movimiento»). Copyright «© 2026 Currómetro» en la animación y al pie de Ajustes.
-- Cabecera de Hoy: logo grande a la izquierda (protagonista), fecha pequeña en medio y estado a la derecha.
+- Cabecera de Hoy: logo grande en el centro (protagonista), fecha pequeña a la izquierda y estado a la derecha.
 - Pantalla Hoy: tarjeta negra con **anillo** de progreso de la jornada (horas en el centro, «faltan X» debajo, entrada y salida aproximada). Botones en píldora. Al tocar el anillo se abren los tramos para corregirlos.
 - Estilo sencillo y elegante: tarjetas blancas lisas, sin brillos ni efecto cristal, sin información repetida. Ante la duda, simplificar.
 - Modo claro y oscuro con las mismas variables CSS (`:root`, `prefers-color-scheme`, `[data-theme]`). En Ajustes, «Aspecto: Automático / Claro / Oscuro» se guarda aparte, en `localStorage` clave `currometro.theme`, y se aplica en el `<head>` con `applyTheme()` antes de pintar.
 - Tono: cercano y un poco gamberro en los textos («Currando», «Ni uno se escapa»). Los números, siempre serios y claros.
-- Logo de Silvia en `logo/` (SVG en color, negro, blanco e icono). Se usa en la cabecera de Hoy y al pie de Ajustes (SVG en línea; la esfera y las agujas cambian con el modo oscuro mediante `--logo-face` y `--logo-hand`), en `favicon.svg`, en los iconos PNG de la app y en la cabecera del PDF (`LOGO_PDF`). No lo cambies sin que lo pida.
+- Logo de Silvia en `logo/` (versión final de dic 2026: letras recortadas + cronómetro amarillo dibujado a mano; el pulsador de arriba a la derecha es la tilde de la Ó). SVG en color, fondo oscuro, negro, blanco e icono (el icono es solo el cronómetro, sin tilde). En la app: cabecera de Hoy, pie de Ajustes y animación de entrada (SVG en línea: `lg-l` letras y tilde con el color de texto, así salen negras en claro y blancas en oscuro; `lg-y` el cronómetro amarillo; la esfera es hueca y toma el color del fondo), en `favicon.svg`, en los iconos PNG y en la cabecera del PDF (`LOGO_PDF`, `LOGO_VB`). No lo cambies sin que lo pida.
 
 ## Pendiente / ideas
 - Horario habitual (hora prevista de entrada y salida) para avisos y para rellenar más rápido.
